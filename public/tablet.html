@@ -48,7 +48,9 @@ html[lang="th"] .title { font-family: "Sukhumvit Set", sans-serif; text-transfor
 .rcard .rs.closed { background: var(--soft); color: #8a8077; }
 .sec2 { font-size: 22px; font-weight: 700; margin: 30px 0 14px; }
 .hero-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); border: 3px solid var(--red); border-radius: 24px; overflow: hidden; text-align: left; width: 100%; max-width: 100%; box-sizing: border-box; background: #fff; padding: 0; }
-.hero-card img { width: 100%; height: clamp(240px, 42vh, 360px); object-fit: cover; object-position: center; display: block; border-radius: 21px 0 0 21px; } /* round the photo itself: some tablet browsers ignore the button's clipping */
+/* The photo fills its whole half of the card, top to bottom, however tall the text side is. */
+.hero-card .hp { position: relative; min-height: clamp(260px, 44vh, 380px); border-radius: 21px 0 0 21px; overflow: hidden; background: var(--soft); }
+.hero-card .hp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 21px 0 0 21px; }
 .hero-card .hb { min-width: 0; padding: 22px 24px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
 .hero-card .hk { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--red); font-weight: 700; }
 .hero-card .hn { overflow-wrap: anywhere; font: 800 clamp(24px, 3vw, 32px)/1.1 "PP Valve", "Sukhumvit Set", sans-serif; text-transform: lowercase; }
@@ -233,7 +235,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
     // Room picker: big photo cards with a live "free now / in use" status.
     const home = homeRoom();
     $("#home-room").innerHTML = home ? (() => { const s = status(home);
-      return `<div class="label">${t("thisStudio")}</div><button class="hero-card" type="button" data-room="${home.id}">${photo(home) ? `<img src="${esc(photo(home))}" alt="">` : "<span></span>"}
+      return `<div class="label">${t("thisStudio")}</div><button class="hero-card" type="button" data-room="${home.id}"><span class="hp">${photo(home) ? `<img src="${esc(photo(home))}" alt="">` : ""}</span>
         <div class="hb"><div class="hk">${t("thisStudio")}</div><div class="hn">${esc(home.name[st.lang])}</div>
         <div class="hm">${thb(on(home.rate, today()))} / ${perHr} · ${t("people", { n: home.capacity })}</div>
         <span class="rs ${s.cls}">${s.text}</span><span class="go">${t("bookThis")} →</span></div></button>`; })() : "";

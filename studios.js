@@ -53,6 +53,7 @@ module.exports = {
   weekendUplift: 0.2,
 
   studios: [
+    // Display numbers differ from ids (renumbered Dec 2026). Ids stay fixed so old bookings keep their room.
     {
       id: "s1", // floor plan: Podcast Room A (front left, by the entrance). See docs/floor-plan-podcast-rooms.jpg
       name: { en: "studio 1 · Silviu Technology", th: "สตูดิโอ 1 · Silviu Technology" },
@@ -68,22 +69,8 @@ module.exports = {
       photos: ["/media/s1-new1.webp", "/media/s1-new2.webp", "/media/s1-new3.webp", "/media/s1-new4.webp", "/media/s1-new5.webp", "/media/s1-glasses-d.webp", "/media/studio-podcast.webp", "/media/s1-wide-a.webp"],
     },
     {
-      id: "s2", // floor plan: Podcast Room C (back right). See docs/floor-plan-podcast-rooms.jpg
-      name: { en: "studio 2 · Sabrina Ramonov", th: "สตูดิโอ 2 · Sabrina Ramonov" },
-      summary: {
-        en: "A lounge set with two armchairs and an RGB backlit wall. Made for relaxed one-on-one conversations.",
-        th: "เซ็ตเลานจ์ อาร์มแชร์ 2 ตัว กับผนังไฟ RGB เปลี่ยนสีได้ เหมาะกับบทสนทนาสบาย ๆ แบบตัวต่อตัว",
-      },
-      capacity: 2,
-      rate: 2500,
-      minHours: 2,
-      photo: "/media/s2-4.webp",
-      // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
-      photos: ["/media/s2-new1.webp", "/media/s2-new2.webp", "/media/s2-new3.webp", "/media/s2-4.webp", "/media/s2-8.webp", "/media/s2-6.webp", "/media/studio-cozy.webp"],
-    },
-    {
       id: "s3", // floor plan: Podcast Room D (back left). See docs/floor-plan-podcast-rooms.jpg
-      name: { en: "studio 3 · Greg Isenberg", th: "สตูดิโอ 3 · Greg Isenberg" },
+      name: { en: "studio 2 · Greg Isenberg", th: "สตูดิโอ 2 · Greg Isenberg" },
       summary: {
         en: "A meeting-style room with an electric sit-stand desk and a wall screen. Good for interviews, panels and screen-share recordings.",
         th: "ห้องสไตล์ประชุม โต๊ะปรับระดับไฟฟ้าและจอติดผนัง เหมาะกับสัมภาษณ์ เสวนา และอัดคลิปแชร์หน้าจอ",
@@ -97,7 +84,7 @@ module.exports = {
     },
     {
       id: "s4", // floor plan: Podcast Room B (front right). See docs/floor-plan-podcast-rooms.jpg
-      name: { en: "studio 4 · CatGPT", th: "สตูดิโอ 4 · CatGPT" },
+      name: { en: "studio 3 · CatGPT", th: "สตูดิโอ 3 · CatGPT" },
       summary: {
         en: "A compact podcast room with an operator desk. Room for two hosts and an operator.",
         th: "ห้องพอดแคสต์กะทัดรัดพร้อมโต๊ะคนคุม สำหรับ 2 คนพูด และคนคุมอีก 1 คน",
@@ -108,6 +95,20 @@ module.exports = {
       photo: "/media/studio-podcast-4.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s4-new1.webp", "/media/s4-new2.webp", "/media/s4-new3.webp", "/media/s4-new4.webp", "/media/s4-new5.webp", "/media/s4-new6.webp", "/media/studio-podcast-4.webp"],
+    },
+    {
+      id: "s2", // floor plan: Podcast Room C (back right). See docs/floor-plan-podcast-rooms.jpg
+      name: { en: "studio 4 · Sabrina Ramonov", th: "สตูดิโอ 4 · Sabrina Ramonov" },
+      summary: {
+        en: "A lounge set with two armchairs and an RGB backlit wall. Made for relaxed one-on-one conversations.",
+        th: "เซ็ตเลานจ์ อาร์มแชร์ 2 ตัว กับผนังไฟ RGB เปลี่ยนสีได้ เหมาะกับบทสนทนาสบาย ๆ แบบตัวต่อตัว",
+      },
+      capacity: 2,
+      rate: 2500,
+      minHours: 2,
+      photo: "/media/s2-4.webp",
+      // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
+      photos: ["/media/s2-new1.webp", "/media/s2-new2.webp", "/media/s2-new3.webp", "/media/s2-4.webp", "/media/s2-8.webp", "/media/s2-6.webp", "/media/studio-cozy.webp"],
     },
   ],
 

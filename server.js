@@ -74,7 +74,8 @@ const validDate = (d) => DATE_RE.test(d) && new Date(d + "T00:00:00Z").toISOStri
 const hhmm = (h) => String(h).padStart(2, "0") + ":00";
 
 // Why a studio/date/start/hours request can't be booked (null if it can).
-function bookingProblem({ studio, date, start, hours }, now = Date.now()) {
+// walkIn (the /tablet kiosk outside the rooms): the hour that is already running can still be booked.
+function bookingProblem({ studio, date, start, hours }, now = Date.now(), { walkIn = false } = {}) {
   const s = STUDIOS.get(studio);
   if (!s) return "unknown studio";
   if (!validDate(date)) return "invalid date";
@@ -82,7 +83,7 @@ function bookingProblem({ studio, date, start, hours }, now = Date.now()) {
   if (!Number.isInteger(start) || !Number.isInteger(hours)) return "invalid time";
   if (start < CFG.openHour || start + hours > CFG.closeHour) return "outside opening hours";
   if (hours < s.minHours || hours > CFG.maxHours) return "invalid duration";
-  if (slotStartMs(date, start) < now + CFG.minLeadMinutes * 60e3) return "too soon";
+  if (walkIn ? slotStartMs(date, start) + 3600e3 <= now : slotStartMs(date, start) < now + CFG.minLeadMinutes * 60e3) return "too soon";
   return null;
 }
 // Hourly rate for a date: weekday rate, or the weekend rate on Saturday/Sunday (rounded to ฿10).
@@ -608,7 +609,9 @@ async function main() {
       const taken = Object.fromEntries(ROOMS.map((s) => [s.id, []]));
       for (const t of await store.taken(date)) if (taken[t.studio] && HOLDING.includes(t.status)) taken[t.studio].push(t.hour);
       // Hours that start too soon (or have passed) count as unavailable.
-      const minStart = Date.now() + CFG.minLeadMinutes * 60e3;
+      // The tablet kiosk (?kiosk=1) can still book the hour that is running now.
+      const kiosk = req.query.kiosk === "1";
+      const minStart = kiosk ? Date.now() - 3600e3 + 1 : Date.now() + CFG.minLeadMinutes * 60e3;
       const past = [];
       for (let h = CFG.openHour; h < CFG.closeHour; h++) if (slotStartMs(date, h) < minStart) past.push(h);
       res.json({ date, today: todayBkk(), taken, past });
@@ -631,7 +634,8 @@ async function main() {
     const phone = clip(req.body?.phone, 30).replace(/[^\d+]/g, "");
     const note = clip(req.body?.note, 500);
     const lang = req.body?.lang === "en" ? "en" : "th";
-    const problem = bookingProblem(want);
+    const kiosk = req.body?.kiosk === true; // booked on the /tablet outside the rooms
+    const problem = bookingProblem(want, Date.now(), { walkIn: kiosk });
     if (problem) return res.status(400).json({ code: "invalid_slot", message: problem });
     if (!name || !EMAIL_RE.test(email) || phone.replace(/\D/g, "").length < 9) {
       return res.status(400).json({ code: "invalid_contact", message: "Name, email and phone are required" });
@@ -653,7 +657,7 @@ async function main() {
     const holdUntil = new Date(Date.now() + CFG.holdMinutes * 60e3);
     const booking = {
       ref, studio: want.studio, date: want.date, start_hour: want.start, hours: want.hours, name, email, phone, note, lang,
-      amount, status: "pending", source: "web", beam_env: BEAM.ready ? BEAM.env : "dev", hold_until: holdUntil.toISOString(),
+      amount, status: "pending", source: kiosk ? "tablet" : "web", beam_env: BEAM.ready ? BEAM.env : "dev", hold_until: holdUntil.toISOString(),
       params: { referrer: clip(req.body?.referrer, 300), addons, payment },
     };
     try {
@@ -773,6 +777,51 @@ async function main() {
   app.get("/healthz", (_req, res) => res.json({ ok: true, storage: store.kind, beam: BEAM.ready ? BEAM.env : DEV_PAY ? "dev" : "off", webhook: Boolean(BEAM.hmacKey) }));
 
   // Same as /healthz: Replit's hosting reserves /healthz on published apps, so this is the one to check there.
+  // ---- /tablet: booking kiosk on the tablets outside the rooms ----------------------
+  // Anyone can book and pay by scanning a QR (same /api/book flow, kiosk: true). Staff enter the
+  // TABLET_PIN (Replit Secret) and book free: a ฿0 confirmed booking marked "Tablet (staff)".
+  app.get("/tablet", (_req, res) => res.set("Cache-Control", "no-cache").set("X-Robots-Tag", "noindex, nofollow").sendFile(path.join(PUBLIC_DIR, "tablet.html")));
+  const pinFails = new Map(); // ip -> recent wrong-PIN times
+  const pinLocked = (ip) => (pinFails.get(ip) || []).filter((t) => Date.now() - t < 15 * 60e3).length >= 5;
+  const pinOk = (pin) => {
+    const want = String(process.env.TABLET_PIN || "");
+    if (want.length < 4) return false;
+    const h = (v) => crypto.createHash("sha256").update(String(v)).digest();
+    return crypto.timingSafeEqual(h(pin), h(want));
+  };
+  app.get("/api/tablet/config", (_req, res) => res.set("Cache-Control", "no-store").json({ staff: String(process.env.TABLET_PIN || "").length >= 4 }));
+  app.post("/api/tablet/staff", async (req, res) => {
+    const ip = req.ip;
+    if (pinLocked(ip)) return res.status(429).json({ code: "locked", message: "Too many wrong PINs. Try again in 15 minutes." });
+    if (!pinOk(clip(req.body?.pin, 20))) {
+      pinFails.set(ip, [...(pinFails.get(ip) || []), Date.now()].slice(-10));
+      if (pinFails.size > 10000) pinFails.clear();
+      return res.status(403).json({ code: "bad_pin", message: "Wrong PIN" });
+    }
+    pinFails.delete(ip);
+    const want = { studio: clip(req.body?.studio, 10), date: clip(req.body?.date, 10), start: Number(req.body?.start), hours: Number(req.body?.hours) };
+    const name = clip(req.body?.name, 100);
+    if (!name) return res.status(400).json({ code: "invalid_contact", message: "Name needed" });
+    const problem = bookingProblem(want, Date.now(), { walkIn: true });
+    if (problem) return res.status(400).json({ code: "invalid_slot", message: problem });
+    const ref = newRef(), at = new Date().toISOString();
+    const booking = {
+      ref, studio: want.studio, date: want.date, start_hour: want.start, hours: want.hours, name, email: null, phone: null,
+      note: clip(req.body?.note, 300), lang: "en", amount: 0, status: "confirmed", source: "tablet", beam_env: null, hold_until: null,
+      params: { staff: true, payment: { total_thb: 0, deposit_thb: 0, balance_thb: 0 }, history: [{ at, by: name, action: "created", detail: "staff booking on the tablet (free)" }] },
+    };
+    try {
+      await store.sweep();
+      if (!(await store.reserve(booking))) return res.status(409).json({ code: "taken", message: "Those hours were just taken" });
+    } catch (err) {
+      console.error(`[tablet] ${ref} reserve failed:`, err.message);
+      return res.status(500).json({ code: "error", message: "Could not book" });
+    }
+    console.log(`[tablet] ${ref} staff booking ${want.studio} ${want.date} ${hhmm(want.start)}+${want.hours}h by ${name}`);
+    sync(await store.byRef(ref));
+    res.json({ ref });
+  });
+
   app.get("/api/health", (_req, res) => res.json({ ok: true, storage: store.kind, beam: BEAM.ready ? BEAM.env : DEV_PAY ? "dev" : "off", webhook: Boolean(BEAM.hmacKey), calendar: gcal.ready, airtable: airtable.ready }));
 
   // SEO: server-rendered home page, robots.txt, sitemap.xml, noindex on non-canonical hosts (seo.js).

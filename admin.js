@@ -344,7 +344,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
       </div><div>
         <div class="box"><h3>Client</h3><dl class="kv">
           ${kv("Name", esc(b.name))}${kv("Phone", b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : "")}${kv("Email", b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : "")}
-          ${kv("Booked via", esc({ web: "Website", line: "LINE", phone: "Phone", walkin: "Walk-in", admin: "Staff" }[b.source] || b.source))}${kv("Booked on", fmtAt(b.created_at))}
+          ${kv("Booked via", esc({ web: "Website", line: "LINE", phone: "Phone", walkin: "Walk-in", admin: "Staff", tablet: b.params?.staff ? "Tablet (staff, free)" : "Tablet" }[b.source] || b.source))}${kv("Booked on", fmtAt(b.created_at))}
           ${kv("Their note", b.note ? `“${esc(b.note)}”` : "")}</dl></div>
         <div class="box"><h3>Tax invoice</h3><form method="post" action="/admin/b/${b.ref}/invoice" style="display:grid;gap:8px">
           <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" name="requested" value="1"${inv.requested ? " checked" : ""} style="width:auto"> Client asked for a tax invoice</label>

@@ -124,7 +124,7 @@ ${jsonLd(lang)}`)
     app.get("/robots.txt", (req, res) => {
       res.type("text/plain").set("Cache-Control", "public, max-age=3600");
       if (!indexable(req)) return res.send("User-agent: *\nDisallow: /\n");
-      res.send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /booking\nDisallow: /calendar/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+      res.send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /booking\nDisallow: /calendar/\nDisallow: /tablet\n\nSitemap: ${SITE}/sitemap.xml\n`);
     });
     app.get("/sitemap.xml", (req, res) => {
       res.type("application/xml").set("Cache-Control", "public, max-age=3600");

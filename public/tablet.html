@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#D12D40">
+<title>Yaru Studio · Tablet</title>
+<link rel="icon" href="/favicon.png">
+<!-- Booking kiosk for the tablets outside the rooms. Anyone: pick room + hours, pay the deposit by
+     scanning a QR (Beam). Staff: enter the PIN (TABLET_PIN secret) and book free. -->
+<style>
+@font-face { font-family: "PP Valve"; src: url(/fonts/PPValve-PlainExtrabold.otf) format("opentype"); font-weight: 800; }
+@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Bold.ttf) format("truetype"); font-weight: 700 800; }
+@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Text.ttf) format("truetype"); font-weight: 400 500; }
+:root { --red: #D12D40; --dark: #1F150B; --line: #e7e2dc; --soft: #f6f3ef; --ok: #1f8a4c; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { font: 500 20px/1.4 "Sukhumvit Set", system-ui, sans-serif; color: var(--dark); background: #fff; user-select: none; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+header { background: var(--red); color: #fff; display: flex; align-items: center; gap: 16px; padding: 14px 24px; }
+header b { font: 800 30px/1 "PP Valve", "Sukhumvit Set", sans-serif; }
+header .clock { margin-left: auto; font-size: 26px; font-variant-numeric: tabular-nums; }
+.lang { display: flex; background: rgba(255,255,255,.18); border-radius: 999px; padding: 3px; }
+.lang button { padding: 6px 14px; border-radius: 999px; font-size: 16px; color: #fff; }
+.lang button[aria-pressed="true"] { background: #fff; color: var(--red); }
+main { flex: 1; overflow: auto; padding: 18px 24px 140px; }
+.label { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin: 14px 0 8px; }
+.chips { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.chip { flex: none; border: 2px solid var(--line); border-radius: 14px; padding: 10px 16px; text-align: left; min-width: 130px; }
+.chip small { display: block; font-size: 14px; opacity: .65; }
+.chip[aria-pressed="true"] { border-color: var(--red); background: #fdeef0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.slot { border: 2px solid var(--line); border-radius: 14px; padding: 16px 10px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
+.slot small { display: block; font-size: 14px; opacity: .7; }
+.slot:disabled { background: var(--soft); color: #a49a90; border-color: var(--soft); cursor: default; }
+.slot.busy small { color: var(--red); opacity: 1; }
+.slot.in { background: var(--red); border-color: var(--red); color: #fff; }
+.slot.now:not(:disabled):not(.in) { border-color: var(--dark); }
+.hint { margin: 12px 0 0; font-size: 17px; opacity: .75; min-height: 24px; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 14px 24px; display: flex; gap: 14px; align-items: center; box-shadow: 0 -6px 20px rgba(0,0,0,.06); }
+.bar .sum { flex: 1; }
+.bar .sum b { font-size: 24px; display: block; }
+.bar .sum span { font-size: 16px; opacity: .7; }
+.btn { border-radius: 999px; padding: 16px 26px; font-weight: 700; font-size: 20px; }
+.btn-red { background: var(--red); color: #fff; }
+.btn-line { border: 2px solid var(--dark); }
+.btn:disabled { opacity: .35; cursor: default; }
+.modal { position: fixed; inset: 0; background: rgba(31,21,11,.55); display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal.open { display: flex; }
+.card { background: #fff; border-radius: 24px; padding: 28px; width: min(560px, 100%); max-height: 100%; overflow: auto; }
+.card h2 { font: 800 30px/1.1 "PP Valve", "Sukhumvit Set", sans-serif; margin: 0 0 6px; text-transform: lowercase; }
+html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transform: none; }
+.card p { margin: 6px 0 14px; opacity: .8; font-size: 18px; }
+.card label { display: block; font-size: 16px; margin: 12px 0 0; }
+.card input[type=text], .card input[type=tel], .card input[type=email], .card input[type=password] { width: 100%; font: inherit; font-size: 22px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; margin-top: 4px; user-select: text; }
+.card input:focus { outline: none; border-color: var(--red); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px !important; opacity: .85; }
+.check input { width: 24px; height: 24px; flex: none; margin-top: 2px; }
+.row { display: flex; gap: 12px; margin-top: 20px; }
+.row .btn { flex: 1; }
+.err { color: var(--red); font-size: 16px; min-height: 22px; margin-top: 10px; }
+.qr { width: min(340px, 70vw); margin: 10px auto; display: block; }
+.qr svg { width: 100%; height: auto; display: block; }
+.big { text-align: center; }
+.big .tick { width: 88px; height: 88px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 54px; line-height: 88px; margin: 6px auto 12px; }
+.mono { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <b>yaru studio</b>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="th">ไทย</button><button type="button" data-lang="en">EN</button></div>
+  <div class="clock mono" id="clock"></div>
+</header>
+<main>
+  <div class="label" data-t="room"></div>
+  <div class="chips" id="rooms"></div>
+  <div class="label" data-t="day"></div>
+  <div class="chips" id="days"></div>
+  <div class="label" data-t="time"></div>
+  <div class="grid" id="slots"></div>
+  <p class="hint" id="hint"></p>
+</main>
+<div class="bar">
+  <div class="sum"><b id="sum-main"></b><span id="sum-sub"></span></div>
+  <button class="btn btn-line" type="button" id="staff-btn" data-t="staffBtn"></button>
+  <button class="btn btn-red" type="button" id="pay-btn" data-t="payBtn"></button>
+</div>
+
+<div class="modal" id="m-pay"><div class="card">
+  <h2 data-t="payTitle"></h2><p id="pay-what"></p>
+  <form id="f-pay" autocomplete="off">
+    <label><span data-t="name"></span><input type="text" name="name" required maxlength="100"></label>
+    <label><span data-t="phone"></span><input type="tel" name="phone" required inputmode="tel" maxlength="30"></label>
+    <label><span data-t="email"></span><input type="email" name="email" required maxlength="254"></label>
+    <label class="check"><input type="checkbox" name="agree" required><span data-t="agree"></span></label>
+    <div class="err" id="pay-err"></div>
+    <div class="row"><button class="btn btn-line" type="button" data-close data-t="back"></button><button class="btn btn-red" data-t="showQr"></button></div>
+  </form>
+</div></div>
+
+<div class="modal" id="m-qr"><div class="card big">
+  <h2 data-t="scanTitle"></h2><p id="qr-what"></p>
+  <div class="qr" id="qr"></div>
+  <p id="qr-timer" class="mono"></p>
+  <div class="row"><button class="btn btn-line" type="button" id="qr-cancel" data-t="cancel"></button></div>
+</div></div>
+
+<div class="modal" id="m-staff"><div class="card">
+  <h2 data-t="staffTitle"></h2><p id="staff-what"></p>
+  <form id="f-staff" autocomplete="off">
+    <label><span data-t="yourName"></span><input type="text" name="name" required maxlength="100"></label>
+    <label><span data-t="pin"></span><input type="password" name="pin" required inputmode="numeric" maxlength="20"></label>
+    <div class="err" id="staff-err"></div>
+    <div class="row"><button class="btn btn-line" type="button" data-close data-t="back"></button><button class="btn btn-red" data-t="bookFree"></button></div>
+  </form>
+</div></div>
+
+<div class="modal" id="m-done"><div class="card big">
+  <div class="tick">✓</div><h2 data-t="doneTitle"></h2><p id="done-what"></p>
+  <div class="row"><button class="btn btn-red" type="button" data-close data-t="ok"></button></div>
+</div></div>
+
+<script src="/qr.js"></script>
+<script>
+(() => {
+  const T = {
+    th: { room: "ห้อง", day: "วัน", time: "เวลา (แตะเวลาเริ่ม แล้วแตะเวลาสุดท้าย)", staffBtn: "พนักงาน (ฟรี)", payBtn: "จองและจ่าย",
+      pick: "เลือกเวลา", free: "ว่าง", busy: "ไม่ว่าง", now: "ตอนนี้", past: "ผ่านไปแล้ว", today: "วันนี้", tomorrow: "พรุ่งนี้",
+      min: "จองขั้นต่ำ {n} ชม.", max: "จองได้สูงสุด {n} ชม.", blocked: "มีช่วงเวลาที่ไม่ว่างอยู่ระหว่างนั้น", hours: "{h} ชม.",
+      total: "รวม {t} · มัดจำ {d}", payTitle: "จองและจ่ายมัดจำ", name: "ชื่อ", phone: "เบอร์โทร", email: "อีเมล (รับใบยืนยัน)",
+      agree: "ฉันยอมรับว่ามัดจำ 50% ไม่สามารถคืนเงินได้ ส่วนที่เหลือจ่ายที่สตูดิโอ", back: "ย้อนกลับ", showQr: "แสดง QR จ่ายเงิน",
+      scanTitle: "สแกนเพื่อจ่ายมัดจำ", scanWhat: "สแกนด้วยมือถือ จ่ายมัดจำ {d} ผ่าน Beam (พร้อมเพย์ โมบายแบงกิ้ง บัตร)", hold: "ล็อกเวลาไว้ให้อีก {m}",
+      cancel: "ยกเลิก", staffTitle: "จองสำหรับพนักงาน", yourName: "ชื่อของคุณ", pin: "รหัส PIN", bookFree: "จองฟรี",
+      doneTitle: "จองเรียบร้อย", ok: "ตกลง", noStaff: "ยังไม่ได้ตั้งรหัสพนักงาน", errContact: "กรอกชื่อ เบอร์โทร และอีเมลให้ครบ",
+      errTaken: "ช่วงเวลานี้เพิ่งถูกจองไป ลองเลือกใหม่", errPin: "รหัส PIN ไม่ถูกต้อง", errGeneric: "เกิดข้อผิดพลาด ลองอีกครั้ง", expired: "หมดเวลาจ่ายเงิน เวลาถูกปล่อยแล้ว" },
+    en: { room: "Room", day: "Day", time: "Time (tap the start hour, then the last hour)", staffBtn: "Staff (free)", payBtn: "Book & pay",
+      pick: "Pick a time", free: "Free", busy: "Booked", now: "Now", past: "Past", today: "Today", tomorrow: "Tomorrow",
+      min: "{n} hr minimum", max: "Up to {n} hours", blocked: "Some hours in between are booked", hours: "{h} hr",
+      total: "Total {t} · deposit {d}", payTitle: "Book & pay the deposit", name: "Name", phone: "Phone", email: "Email (for your confirmation)",
+      agree: "I accept that the 50% deposit is non-refundable. The balance is paid at the studio.", back: "Back", showQr: "Show payment QR",
+      scanTitle: "Scan to pay the deposit", scanWhat: "Scan with your phone and pay the {d} deposit on Beam (PromptPay, mobile banking, card)", hold: "Held for you for {m}",
+      cancel: "Cancel", staffTitle: "Staff booking", yourName: "Your name", pin: "PIN", bookFree: "Book free",
+      doneTitle: "You're booked", ok: "OK", noStaff: "Staff PIN isn't set up yet", errContact: "Please fill in name, phone and email",
+      errTaken: "Those hours were just taken. Pick again.", errPin: "Wrong PIN", errGeneric: "Something went wrong. Try again.", expired: "Payment time ran out. The hours were released." },
+  };
+  const st = { lang: localStorage.getItem("ys-tablet-lang") || "th", cfg: null, room: localStorage.getItem("ys-tablet-room"), day: 0, avail: null, start: null, end: null, hint: "", staffOn: false, poll: null };
+  const $ = (s) => document.querySelector(s);
+  const t = (k, v = {}) => String(T[st.lang][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const thb = (n) => "฿" + Number(n).toLocaleString("en-US");
+  const hhmm = (h) => String(h).padStart(2, "0") + ":00";
+  const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const bkkNow = () => new Date(Date.now() + 7 * 3600e3);
+  const today = () => bkkNow().toISOString().slice(0, 10);
+  const date = () => addDays(today(), st.day);
+  const rooms = () => [...st.cfg.studios, ...(st.cfg.classrooms || [])];
+  const room = () => rooms().find((r) => r.id === st.room) || rooms()[0];
+  const isWeekend = (d) => [0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay());
+  const on = (n, d) => (isWeekend(d) && st.cfg.weekendUplift ? Math.round((n * (1 + st.cfg.weekendUplift)) / 10) * 10 : n);
+  // Same price rule as the website (app.js quote / server roomPrice).
+  const price = (r, d, h) => { let p = on(r.rate, d) * h; if (r.halfDay && h <= 4) p = Math.min(p, on(r.halfDay, d)); if (r.fullDay) p = Math.min(p, on(r.fullDay, d)); return p; };
+  const depRate = () => (st.cfg.depositRate > 0 && st.cfg.depositRate < 1 ? st.cfg.depositRate : 1);
+  const hours = () => (st.start == null ? 0 : st.end - st.start + 1);
+  const when = () => `${room().name[st.lang]} · ${fmtDay(date())} · ${hhmm(st.start)}–${hhmm(st.end + 1)}`;
+  const fmtDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString(st.lang === "th" ? "th-TH" : "en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+
+  function render() {
+    document.documentElement.lang = st.lang;
+    document.querySelectorAll("[data-t]").forEach((n) => (n.textContent = t(n.dataset.t)));
+    document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === st.lang)));
+    if (!st.cfg) return;
+    $("#rooms").innerHTML = rooms().map((r) => `<button class="chip" type="button" data-room="${r.id}" aria-pressed="${r.id === room().id}">${esc(r.name[st.lang])}<small>${thb(on(r.rate, date()))} / ${st.lang === "th" ? "ชม." : "hr"}</small></button>`).join("");
+    $("#days").innerHTML = Array.from({ length: 7 }, (_, i) => { const d = addDays(today(), i);
+      return `<button class="chip" type="button" data-day="${i}" aria-pressed="${i === st.day}">${i === 0 ? t("today") : i === 1 ? t("tomorrow") : fmtDay(d)}<small>${i < 2 ? fmtDay(d) : ""}</small></button>`; }).join("");
+    const a = st.avail, nowH = bkkNow().getUTCHours();
+    let html = "";
+    for (let h = st.cfg.openHour; h < st.cfg.closeHour; h++) {
+      const busy = a && (a.taken[room().id] || []).includes(h), past = !a || a.past.includes(h);
+      const inSel = st.start != null && h >= st.start && h <= st.end, isNow = st.day === 0 && h === nowH;
+      const sub = busy ? t("busy") : past ? t("past") : isNow ? t("now") : t("free");
+      html += `<button class="slot${busy ? " busy" : ""}${inSel ? " in" : ""}${isNow ? " now" : ""}" type="button" data-hour="${h}" ${busy || past ? "disabled" : ""}>${hhmm(h)}<small>${sub}</small></button>`;
+    }
+    $("#slots").innerHTML = html;
+    const r = room(), h = hours();
+    $("#hint").textContent = st.hint || (r.minHours > 1 ? t("min", { n: r.minHours }) : "");
+    if (h) {
+      const total = price(r, date(), h), dep = depRate() < 1 ? Math.ceil(total * depRate()) : total;
+      $("#sum-main").textContent = `${hhmm(st.start)}–${hhmm(st.end + 1)} · ${t("hours", { h })}`;
+      $("#sum-sub").textContent = t("total", { t: thb(total), d: thb(dep) });
+    } else { $("#sum-main").textContent = t("pick"); $("#sum-sub").textContent = esc(r.name[st.lang]); }
+    $("#pay-btn").disabled = !h;
+    $("#staff-btn").disabled = !h;
+  }
+
+  const free = (h) => st.avail && !st.avail.past.includes(h) && !(st.avail.taken[room().id] || []).includes(h);
+  function pickHour(h) {
+    const r = room(); st.hint = "";
+    if (st.start != null && h > st.end) {
+      let ok = true; for (let x = st.start; x <= h; x++) if (!free(x)) ok = false;
+      if (h - st.start + 1 > st.cfg.maxHours) st.hint = t("max", { n: st.cfg.maxHours });
+      else if (!ok) st.hint = t("blocked"); else st.end = h;
+    } else {
+      const end = h + (r.minHours || 1) - 1; let ok = end < st.cfg.closeHour;
+      for (let x = h; ok && x <= end; x++) if (!free(x)) ok = false;
+      if (ok) { st.start = h; st.end = end; } else { st.start = st.end = null; st.hint = t("min", { n: r.minHours || 1 }); }
+    }
+    render();
+  }
+
+  async function load() {
+    try { const r = await fetch(`/api/availability?date=${date()}&kiosk=1`); st.avail = await r.json(); } catch { st.avail = null; }
+    if (st.start != null) for (let x = st.start; x <= st.end; x++) if (!free(x)) { st.start = st.end = null; break; }
+    render();
+  }
+  const clear = () => { st.start = st.end = null; st.hint = ""; };
+  const open = (id) => { document.querySelectorAll(".modal").forEach((m) => m.classList.remove("open")); if (id) $(id).classList.add("open"); };
+  const resetForms = () => { $("#f-pay").reset(); $("#f-staff").reset(); $("#pay-err").textContent = $("#staff-err").textContent = ""; };
+  function done(msg) { clearInterval(st.poll); st.poll = null; resetForms(); clear(); $("#done-what").textContent = msg; open("#m-done"); load(); setTimeout(() => { if ($("#m-done").classList.contains("open")) open(null); }, 15000); }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.lang) { st.lang = b.dataset.lang; localStorage.setItem("ys-tablet-lang", st.lang); render(); }
+    else if (b.dataset.room) { st.room = b.dataset.room; localStorage.setItem("ys-tablet-room", st.room); clear(); render(); }
+    else if (b.dataset.day) { st.day = Number(b.dataset.day); clear(); st.avail = null; render(); load(); }
+    else if (b.dataset.hour) pickHour(Number(b.dataset.hour));
+    else if (b.hasAttribute("data-close")) { open(null); resetForms(); }
+    else if (b.id === "pay-btn") { $("#pay-what").textContent = `${when()} · ${$("#sum-sub").textContent}`; open("#m-pay"); }
+    else if (b.id === "staff-btn") { $("#staff-what").textContent = st.staffOn ? when() : t("noStaff"); open("#m-staff"); }
+    else if (b.id === "qr-cancel") { clearInterval(st.poll); st.poll = null; open(null); resetForms(); clear(); load(); }
+  });
+
+  $("#f-pay").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), err = $("#pay-err"); err.textContent = "";
+    const name = f.get("name").trim(), phone = f.get("phone").trim(), email = f.get("email").trim();
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || phone.replace(/\D/g, "").length < 9) { err.textContent = t("errContact"); return; }
+    const btn = e.target.querySelector(".btn-red"); btn.disabled = true;
+    try {
+      const r = await fetch("/api/book", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studio: room().id, date: date(), start: st.start, hours: hours(), name, email, phone, lang: st.lang, addons: {}, agree: e.target.agree.checked, kiosk: true, note: "Booked on the tablet" }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.url) { err.textContent = data.code === "taken" || data.code === "invalid_slot" ? t("errTaken") : data.code === "invalid_contact" ? t("errContact") : t("errGeneric"); if (data.code === "taken") load(); return; }
+      const total = price(room(), date(), hours()), dep = depRate() < 1 ? Math.ceil(total * depRate()) : total;
+      const what = when();
+      $("#qr").innerHTML = qrSvg(data.url);
+      $("#qr-what").textContent = `${what} · ${t("scanWhat", { d: thb(dep) })}`;
+      open("#m-qr");
+      const until = Date.now() + st.cfg.holdMinutes * 60e3;
+      clearInterval(st.poll);
+      st.poll = setInterval(async () => {
+        const left = Math.max(0, until - Date.now());
+        $("#qr-timer").textContent = t("hold", { m: `${Math.floor(left / 60e3)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}` });
+        if (left <= 0) { clearInterval(st.poll); st.poll = null; $("#qr-what").textContent = t("expired"); return; }
+        if (Math.floor(left / 1000) % 4) return; // check every ~4 s
+        try { const s = await (await fetch(`/api/booking?ref=${data.ref}`)).json(); if (s.status === "paid") done(`${what} · ${name}`); else if (s.status === "expired") { clearInterval(st.poll); st.poll = null; $("#qr-what").textContent = t("expired"); } } catch {}
+      }, 1000);
+    } catch { err.textContent = t("errGeneric"); } finally { btn.disabled = false; }
+  });
+
+  $("#f-staff").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), err = $("#staff-err"); err.textContent = "";
+    if (!st.staffOn) { err.textContent = t("noStaff"); return; }
+    const btn = e.target.querySelector(".btn-red"); btn.disabled = true;
+    try {
+      const what = when(), name = f.get("name").trim();
+      const r = await fetch("/api/tablet/staff", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: f.get("pin"), name, studio: room().id, date: date(), start: st.start, hours: hours() }) });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok) return done(`${what} · ${name}`);
+      err.textContent = data.code === "bad_pin" ? t("errPin") : data.code === "locked" ? data.message : data.code === "taken" || data.code === "invalid_slot" ? t("errTaken") : t("errGeneric");
+      if (data.code === "taken") load();
+    } catch { err.textContent = t("errGeneric"); } finally { btn.disabled = false; }
+  });
+
+  // Clock, refresh every minute, and back to "today, nothing picked" after 2 idle minutes.
+  let idle = Date.now();
+  ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, () => (idle = Date.now()), true));
+  setInterval(() => { $("#clock").textContent = bkkNow().toISOString().slice(11, 16); }, 1000);
+  setInterval(() => {
+    const busyModal = document.querySelector(".modal.open");
+    if (!busyModal && Date.now() - idle > 120e3 && (st.day || st.start != null)) { st.day = 0; clear(); }
+    if (!busyModal || $("#m-done").classList.contains("open")) load();
+  }, 60e3);
+
+  render();
+  Promise.all([fetch("/api/config").then((r) => r.json()), fetch("/api/tablet/config").then((r) => r.json()).catch(() => ({}))]).then(([cfg, tc]) => {
+    st.cfg = cfg; st.staffOn = !!tc.staff; render(); load();
+  });
+})();
+</script>
+</body>
+</html>

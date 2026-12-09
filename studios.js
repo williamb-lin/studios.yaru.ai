@@ -12,7 +12,7 @@ module.exports = {
   closeHour: 22, // studios close; last 1-hour slot starts at 21:00
   bookAheadDays: 60,
   minLeadMinutes: 60, // can't book a slot starting sooner than this
-  maxHours: 8,
+  maxHours: 13, // no real limit: a whole day, 09:00–22:00
   holdMinutes: 20, // a slot is held this long while the customer pays
   // Share of the total paid online at booking, as a NON-REFUNDABLE deposit. The balance is paid at the studio.
   // No-shows lose the slot (released to others) and the deposit; clients who can't make it can reschedule instead.

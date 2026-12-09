@@ -75,6 +75,7 @@ section[id] { scroll-margin-top: 64px; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(209,45,64,.94) 0%, rgba(209,45,64,.82) 45%, rgba(209,45,64,.55) 100%); }
 @media (max-width: 760px) { .hero::before { background: rgba(209,45,64,.84); } }
 .hero h1 { font-size: clamp(56px, 11vw, 136px); }
+.hero h1 .h1-kicker { display: block; font-family: var(--body, "IBM Plex Sans Thai", "Sukhumvit Set", sans-serif); font-size: clamp(14px, 1.6vw, 18px); font-weight: 700; letter-spacing: 0.02em; text-transform: none; line-height: 1.4; margin-bottom: 14px; opacity: 0.9; }
 /* Same lockup as the header: Yaru logo + "studio", logo height = type size. */
 .lockup { display: flex; align-items: center; gap: .55em; flex-wrap: wrap; }
 .lockup img { height: 1em; width: auto; display: block; }

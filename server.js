@@ -19,6 +19,7 @@ const { money } = require("./ops");
 const { createSync } = require("./airtable");
 const mountAdmin = require("./admin");
 const { createCalendar, icsFeed } = require("./gcal");
+const { createSeo } = require("./seo");
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_DEPLOYED = process.env.REPLIT_DEPLOYMENT === "1";
@@ -771,9 +772,17 @@ async function main() {
 
   app.get("/healthz", (_req, res) => res.json({ ok: true, storage: store.kind, beam: BEAM.ready ? BEAM.env : DEV_PAY ? "dev" : "off", webhook: Boolean(BEAM.hmacKey) }));
 
+  // Same as /healthz: Replit's hosting reserves /healthz on published apps, so this is the one to check there.
+  app.get("/api/health", (_req, res) => res.json({ ok: true, storage: store.kind, beam: BEAM.ready ? BEAM.env : DEV_PAY ? "dev" : "off", webhook: Boolean(BEAM.hmacKey), calendar: gcal.ready, airtable: airtable.ready }));
+
+  // SEO: server-rendered home page, robots.txt, sitemap.xml, noindex on non-canonical hosts (seo.js).
+  const seo = createSeo({ CFG, publicDir: PUBLIC_DIR, siteUrl: SITE_URL });
+  seo.mount(app);
+
   app.get("/booking", (_req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(PUBLIC_DIR, "booking.html")));
-  app.use(express.static(PUBLIC_DIR, { setHeaders(res, file) { if (file.endsWith(".html")) res.set("Cache-Control", "no-cache"); } }));
-  app.get("*", (_req, res) => res.sendFile(path.join(PUBLIC_DIR, "index.html")));
+  app.use(express.static(PUBLIC_DIR, { index: false, setHeaders(res, file) { if (file.endsWith(".html")) res.set("Cache-Control", "no-cache"); } }));
+  // Unknown paths: real 404 (no duplicate copies of the home page in Google), but still show the site.
+  app.get("*", (req, res) => res.status(404).set("X-Robots-Tag", "noindex").type("html").send(seo.renderHome(req.query.lang === "en" ? "en" : "th", false)));
 
   setInterval(() => store.sweep().catch((e) => console.warn("[sweep]", e.message)), 60000);
   app.listen(PORT, "0.0.0.0", () =>

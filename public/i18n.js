@@ -3,6 +3,7 @@
 window.I18N = {
   th: {
     "nav.studios": "สตูดิโอ", "nav.classrooms": "ห้องเรียน", "nav.services": "บริการเสริม", "nav.book": "จองเลย", "nav.visit": "การเดินทาง", "nav.faq": "คำถามที่พบบ่อย",
+    "hero.kicker": "เช่าสตูดิโอพอดแคสต์และคอนเทนต์ · กรุงเทพฯ",
     "hero.lead": "สตูดิโอพอดแคสต์และคอนเทนต์ 4 ห้องในกรุงเทพฯ ไมค์ กล้อง ไฟ พร้อมหมด จองเป็นรายชั่วโมง มาถึงแล้วกดอัดได้เลย",
     "hero.cta": "จองสตูดิโอ", "hero.cta2": "ดูทั้ง 4 ห้อง",
     "hero.f1": "สตูดิโอ", "hero.f2": "ห้องเรียน", "hero.f3": "ห้องประชุม", "hero.f4": "เริ่มต้นต่อชั่วโมง", "hero.f5": "เปิดทุกวัน",
@@ -56,6 +57,7 @@ window.I18N = {
   },
   en: {
     "nav.studios": "Studios", "nav.classrooms": "Classrooms", "nav.services": "Services", "nav.book": "Book", "nav.visit": "Visit", "nav.faq": "FAQ",
+    "hero.kicker": "Podcast & content studio hire · Bangkok",
     "hero.lead": "Four podcast and content studios in Bangkok. Mics, cameras and lights are set up. Book by the hour, walk in, press record.",
     "hero.cta": "Book a studio", "hero.cta2": "See all four rooms",
     "hero.f1": "Studios", "hero.f2": "Classrooms", "hero.f3": "Meeting Room", "hero.f4": "from, per hour", "hero.f5": "open daily",

@@ -780,7 +780,9 @@ async function main() {
   // ---- /tablet: booking kiosk on the tablets outside the rooms ----------------------
   // Anyone can book and pay by scanning a QR (same /api/book flow, kiosk: true). Staff enter the
   // TABLET_PIN (Replit Secret) and book free: a ฿0 confirmed booking marked "Tablet (staff)".
-  app.get("/tablet", (_req, res) => res.set("Cache-Control", "no-cache").set("X-Robots-Tag", "noindex, nofollow").sendFile(path.join(PUBLIC_DIR, "tablet.html")));
+  // /tablet = any room (the loose tablet); /tablet-1 … /tablet-4 = the tablet mounted outside that studio,
+  // which shows its own studio first (tablet.html reads the number from the URL).
+  app.get(["/tablet", "/tablet-:n([1-4])"], (_req, res) => res.set("Cache-Control", "no-cache").set("X-Robots-Tag", "noindex, nofollow").sendFile(path.join(PUBLIC_DIR, "tablet.html")));
   const pinFails = new Map(); // ip -> recent wrong-PIN times
   const pinLocked = (ip) => (pinFails.get(ip) || []).filter((t) => Date.now() - t < 15 * 60e3).length >= 5;
   const pinOk = (pin) => {

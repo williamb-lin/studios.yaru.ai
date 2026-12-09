@@ -46,6 +46,18 @@ html[lang="th"] .title { font-family: "Sukhumvit Set", sans-serif; text-transfor
 .rcard .rs { display: inline-block; margin-top: 10px; font-size: 15px; font-weight: 700; border-radius: 999px; padding: 4px 12px; background: #e6f4ec; color: var(--ok); }
 .rcard .rs.use { background: #fdeef0; color: var(--red); }
 .rcard .rs.closed { background: var(--soft); color: #8a8077; }
+.sec2 { font-size: 22px; font-weight: 700; margin: 30px 0 14px; }
+.hero-card { display: grid; grid-template-columns: 1.35fr 1fr; border: 3px solid var(--red); border-radius: 24px; overflow: hidden; text-align: left; width: 100%; background: #fff; }
+.hero-card img { width: 100%; height: 100%; min-height: 300px; max-height: 380px; object-fit: cover; display: block; }
+.hero-card .hb { padding: 24px 26px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.hero-card .hk { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--red); font-weight: 700; }
+.hero-card .hn { font: 800 34px/1.1 "PP Valve", "Sukhumvit Set", sans-serif; text-transform: lowercase; }
+html[lang="th"] .hero-card .hn { font-family: "Sukhumvit Set", sans-serif; text-transform: none; }
+.hero-card .hm { font-size: 18px; opacity: .75; }
+.hero-card .rs { align-self: flex-start; font-size: 17px; font-weight: 700; border-radius: 999px; padding: 6px 14px; background: #e6f4ec; color: var(--ok); margin-top: 6px; }
+.hero-card .rs.use { background: #fdeef0; color: var(--red); }
+.hero-card .rs.closed { background: var(--soft); color: #8a8077; }
+.hero-card .go { margin-top: 14px; align-self: flex-start; background: var(--red); color: #fff; border-radius: 999px; padding: 14px 26px; font-weight: 700; font-size: 20px; }
 .book-head { display: flex; align-items: center; gap: 16px; }
 .book-head img { width: 150px; height: 100px; object-fit: cover; border-radius: 14px; flex: none; }
 .book-head .bn { font-size: 26px; font-weight: 700; line-height: 1.2; }
@@ -104,7 +116,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   <div class="clock mono" id="clock"></div>
 </header>
 <main>
-  <section class="view" id="v-rooms"><h1 class="title" data-t="chooseRoom"></h1><div class="rooms" id="rooms"></div></section>
+  <section class="view" id="v-rooms"><div id="home-room"></div><h1 class="title" id="rooms-title" data-t="chooseRoom"></h1><div class="rooms" id="rooms"></div></section>
   <section class="view" id="v-book" hidden>
   <div class="book-head" id="book-head"></div>
   <div class="label" data-t="day"></div>
@@ -164,7 +176,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
 <script>
 (() => {
   const T = {
-    th: { chooseRoom: "เลือกห้อง", allRooms: "← ทุกห้อง", freeNow: "ว่างตอนนี้", inUse: "ใช้งานอยู่ถึง {t}", closed: "ปิดแล้ว", people: "สูงสุด {n} คน", room: "ห้อง", day: "วัน", time: "เวลา (แตะเวลาเริ่ม แล้วแตะเวลาสุดท้าย)", staffBtn: "พนักงาน (ฟรี)", payBtn: "จองและจ่าย",
+    th: { chooseRoom: "เลือกห้อง", thisStudio: "สตูดิโอนี้", others: "หรือจองสตูดิโอและห้องอื่น", bookThis: "จองห้องนี้", allRooms: "← ทุกห้อง", freeNow: "ว่างตอนนี้", inUse: "ใช้งานอยู่ถึง {t}", closed: "ปิดแล้ว", people: "สูงสุด {n} คน", room: "ห้อง", day: "วัน", time: "เวลา (แตะเวลาเริ่ม แล้วแตะเวลาสุดท้าย)", staffBtn: "พนักงาน (ฟรี)", payBtn: "จองและจ่าย",
       pick: "เลือกเวลา", free: "ว่าง", busy: "ไม่ว่าง", now: "ตอนนี้", past: "ผ่านไปแล้ว", today: "วันนี้", tomorrow: "พรุ่งนี้",
       min: "จองขั้นต่ำ {n} ชม.", max: "จองได้สูงสุด {n} ชม.", blocked: "มีช่วงเวลาที่ไม่ว่างอยู่ระหว่างนั้น", hours: "{h} ชม.",
       total: "รวม {t} · มัดจำ {d}", payTitle: "จองและจ่ายมัดจำ", name: "ชื่อ", phone: "เบอร์โทร", email: "อีเมล (รับใบยืนยัน)",
@@ -173,7 +185,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
       cancel: "ยกเลิก", staffTitle: "จองสำหรับพนักงาน", yourName: "ชื่อของคุณ", pin: "รหัส PIN 4 หลัก", needName: "ใส่ชื่อก่อน แล้วพิมพ์รหัสอีกครั้ง", bookFree: "จองฟรี",
       doneTitle: "จองเรียบร้อย", ok: "ตกลง", noStaff: "ยังไม่ได้ตั้งรหัสพนักงาน", errContact: "กรอกชื่อ เบอร์โทร และอีเมลให้ครบ",
       errTaken: "ช่วงเวลานี้เพิ่งถูกจองไป ลองเลือกใหม่", errPin: "รหัส PIN ไม่ถูกต้อง", errGeneric: "เกิดข้อผิดพลาด ลองอีกครั้ง", expired: "หมดเวลาจ่ายเงิน เวลาถูกปล่อยแล้ว" },
-    en: { chooseRoom: "choose a room", allRooms: "← All rooms", freeNow: "Free now", inUse: "In use until {t}", closed: "Closed now", people: "Up to {n} people", room: "Room", day: "Day", time: "Time (tap the start hour, then the last hour)", staffBtn: "Staff (free)", payBtn: "Book & pay",
+    en: { chooseRoom: "choose a room", thisStudio: "This studio", others: "Or book other studios", bookThis: "Book this studio", allRooms: "← All rooms", freeNow: "Free now", inUse: "In use until {t}", closed: "Closed now", people: "Up to {n} people", room: "Room", day: "Day", time: "Time (tap the start hour, then the last hour)", staffBtn: "Staff (free)", payBtn: "Book & pay",
       pick: "Pick a time", free: "Free", busy: "Booked", now: "Now", past: "Past", today: "Today", tomorrow: "Tomorrow",
       min: "{n} hr minimum", max: "Up to {n} hours", blocked: "Some hours in between are booked", hours: "{h} hr",
       total: "Total {t} · deposit {d}", payTitle: "Book & pay the deposit", name: "Name", phone: "Phone", email: "Email (for your confirmation)",
@@ -195,6 +207,9 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   const today = () => bkkNow().toISOString().slice(0, 10);
   const date = () => addDays(today(), st.day);
   const rooms = () => [...st.cfg.studios, ...(st.cfg.classrooms || [])];
+  // /tablet-N: the tablet outside studio N. Studios are listed in display order (studio 1, 2, 3, 4).
+  const homeNum = Number((location.pathname.match(/^\/tablet-(\d)\b/) || [])[1]) || 0;
+  const homeRoom = () => (homeNum && st.cfg.studios[homeNum - 1]) || null;
   const room = () => rooms().find((r) => r.id === st.room) || rooms()[0];
   const isWeekend = (d) => [0, 6].includes(new Date(d + "T00:00:00Z").getUTCDay());
   const on = (n, d) => (isWeekend(d) && st.cfg.weekendUplift ? Math.round((n * (1 + st.cfg.weekendUplift)) / 10) * 10 : n);
@@ -216,7 +231,15 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
     const perHr = st.lang === "th" ? "ชม." : "hr";
     $("#v-rooms").hidden = st.view !== "rooms"; $("#v-book").hidden = st.view !== "book"; $("#bar").hidden = st.view !== "book";
     // Room picker: big photo cards with a live "free now / in use" status.
-    $("#rooms").innerHTML = rooms().map((r) => { const s = status(r);
+    const home = homeRoom();
+    $("#home-room").innerHTML = home ? (() => { const s = status(home);
+      return `<div class="label">${t("thisStudio")}</div><button class="hero-card" type="button" data-room="${home.id}">${photo(home) ? `<img src="${esc(photo(home))}" alt="">` : "<span></span>"}
+        <div class="hb"><div class="hk">${t("thisStudio")}</div><div class="hn">${esc(home.name[st.lang])}</div>
+        <div class="hm">${thb(on(home.rate, today()))} / ${perHr} · ${t("people", { n: home.capacity })}</div>
+        <span class="rs ${s.cls}">${s.text}</span><span class="go">${t("bookThis")} →</span></div></button>`; })() : "";
+    $("#rooms-title").textContent = home ? t("others") : t("chooseRoom");
+    $("#rooms-title").className = home ? "sec2" : "title";
+    $("#rooms").innerHTML = rooms().filter((r) => r !== home).map((r) => { const s = status(r);
       return `<button class="rcard" type="button" data-room="${r.id}">${photo(r) ? `<img src="${esc(photo(r))}" alt="">` : ""}<div class="rb"><div class="rn">${esc(r.name[st.lang])}</div>
         <div class="rm">${thb(on(r.rate, today()))} / ${perHr} · ${t("people", { n: r.capacity })}</div><span class="rs ${s.cls}">${s.text}</span></div></button>`; }).join("");
     const rr = room();

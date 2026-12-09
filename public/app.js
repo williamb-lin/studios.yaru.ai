@@ -24,7 +24,7 @@
     </tbody></table>${s.minHours > 1 ? `<p class="price-note">${t("studios.min", { n: s.minHours })}</p>` : ""}`;
   };
   // Equipment list, with capacity first and free Wi-Fi last in every room.
-  const featureList = (s) => `<ul>${[t("studios.people", { n: s.capacity }), ...(s.features || []).map((f) => f[st.lang]), t("feat.wifi")].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const featureList = (s) => `<ul>${[(s.onCamera ? t("studios.crew", { n: s.capacity, cam: s.onCamera, crew: s.capacity - s.onCamera }) : t("studios.people", { n: s.capacity })), ...(s.features || []).map((f) => f[st.lang]), t("feat.wifi")].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
   // Price for h hours on date d: hourly, capped by the half-day (≤4 hr) and full-day price. Same rule as server roomPrice().
   const quote = (s, d, h) => {
     const on = (n) => (d && isWeekend(d) && st.cfg.weekendUplift ? weekendPrice(n) : n);

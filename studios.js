@@ -58,10 +58,10 @@ module.exports = {
       id: "s1", // floor plan: Podcast Room A (front left, by the entrance). See docs/floor-plan-podcast-rooms.jpg
       name: { en: "studio 1 · Silviu Technology", th: "สตูดิโอ 1 · Silviu Technology" },
       summary: {
-        en: "A video podcast room for two on camera, plus an operator.",
-        th: "ห้องวิดีโอพอดแคสต์ สำหรับ 2 คนหน้ากล้อง และคนคุมอีก 1 คน",
+        en: "A video podcast room for two on camera, with space for two crew.",
+        th: "ห้องวิดีโอพอดแคสต์ สำหรับ 2 คนหน้ากล้อง และทีมงานอีก 2 คน",
       },
-      capacity: 3,
+      capacity: 4, onCamera: 2, // total people = on camera + crew
       rate: 2900, // THB per hour. Highest of the four: best kit (cinema camera, teleprompter, RØDECaster Video)
       minHours: 1,
       photo: "/media/s1-glasses-d.webp",
@@ -75,7 +75,7 @@ module.exports = {
         en: "A meeting-style room with an electric sit-stand desk and a wall screen. Good for interviews, panels and screen-share recordings.",
         th: "ห้องสไตล์ประชุม โต๊ะปรับระดับไฟฟ้าและจอติดผนัง เหมาะกับสัมภาษณ์ เสวนา และอัดคลิปแชร์หน้าจอ",
       },
-      capacity: 6,
+      capacity: 4, onCamera: 2,
       rate: 1500,
       minHours: 1,
       photo: "/media/s3-room.webp",
@@ -86,10 +86,10 @@ module.exports = {
       id: "s4", // floor plan: Podcast Room B (front right). See docs/floor-plan-podcast-rooms.jpg
       name: { en: "studio 3 · CatGPT", th: "สตูดิโอ 3 · CatGPT" },
       summary: {
-        en: "A compact podcast room with an operator desk. Room for two hosts and an operator.",
-        th: "ห้องพอดแคสต์กะทัดรัดพร้อมโต๊ะคนคุม สำหรับ 2 คนพูด และคนคุมอีก 1 คน",
+        en: "A compact podcast room with an operator desk. Up to three on camera, with space for three crew.",
+        th: "ห้องพอดแคสต์กะทัดรัดพร้อมโต๊ะคนคุม หน้ากล้องได้สูงสุด 3 คน และทีมงานอีก 3 คน",
       },
-      capacity: 3,
+      capacity: 6, onCamera: 3,
       rate: 1800,
       minHours: 1,
       photo: "/media/studio-podcast-4.webp",
@@ -100,10 +100,10 @@ module.exports = {
       id: "s2", // floor plan: Podcast Room C (back right). See docs/floor-plan-podcast-rooms.jpg
       name: { en: "studio 4 · Sabrina Ramonov", th: "สตูดิโอ 4 · Sabrina Ramonov" },
       summary: {
-        en: "A lounge set with two armchairs and an RGB backlit wall. Made for relaxed one-on-one conversations.",
-        th: "เซ็ตเลานจ์ อาร์มแชร์ 2 ตัว กับผนังไฟ RGB เปลี่ยนสีได้ เหมาะกับบทสนทนาสบาย ๆ แบบตัวต่อตัว",
+        en: "A lounge set with armchairs and an RGB backlit wall. Made for relaxed conversations.",
+        th: "เซ็ตเลานจ์ อาร์มแชร์ กับผนังไฟ RGB เปลี่ยนสีได้ เหมาะกับบทสนทนาสบาย ๆ",
       },
-      capacity: 2,
+      capacity: 6, onCamera: 3, // UNCONFIRMED: 3 on camera in the 2-armchair lounge
       rate: 2500,
       minHours: 2,
       photo: "/media/s2-4.webp",

@@ -120,6 +120,8 @@ window.getLang = function () {
 window.saveLang = function (l) { try { localStorage.setItem("ys-lang", l); } catch {} };
 window.fmt = (s, vars) => String(s).replace(/\{(\w+)\}/g, (_, k) => (vars && k in vars ? vars[k] : ""));
 window.thb = (n) => "฿" + Number(n).toLocaleString("en-US");
-window.hhmm = (h) => String(h).padStart(2, "0") + ":00";
+// Hour label: English "9 am" / "3 pm", Thai keeps the 24-hour clock ("15:00"). Follows the page language.
+window.ampm = (h) => { h = ((h % 24) + 24) % 24; return (h % 12 || 12) + (h < 12 ? " am" : " pm"); };
+window.hhmm = (h, lang) => ((lang || document.documentElement.lang) === "th" ? String(h).padStart(2, "0") + ":00" : window.ampm(h));
 window.fmtDate = (iso, lang, opts) =>
   new Date(iso + "T00:00:00Z").toLocaleDateString(lang === "th" ? "th-TH" : "en-GB", { timeZone: "UTC", ...(opts || { weekday: "short", day: "numeric", month: "short" }) });

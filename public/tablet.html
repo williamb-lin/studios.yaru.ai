@@ -188,7 +188,8 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   const t = (k, v = {}) => String(T[st.lang][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const thb = (n) => "฿" + Number(n).toLocaleString("en-US");
-  const hhmm = (h) => String(h).padStart(2, "0") + ":00";
+  // English: "3 pm"; Thai keeps the 24-hour clock.
+  const hhmm = (h) => (st.lang === "th" ? String(h).padStart(2, "0") + ":00" : (h % 12 || 12) + (h < 12 ? " am" : " pm"));
   const addDays = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   const bkkNow = () => new Date(Date.now() + 7 * 3600e3);
   const today = () => bkkNow().toISOString().slice(0, 10);
@@ -347,7 +348,8 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   // Clock, refresh every minute, and back to "today, nothing picked" after 2 idle minutes.
   let idle = Date.now();
   ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, () => (idle = Date.now()), true));
-  setInterval(() => { $("#clock").textContent = bkkNow().toISOString().slice(11, 16); }, 1000);
+  setInterval(() => { const n = bkkNow(), H = n.getUTCHours(), M = String(n.getUTCMinutes()).padStart(2, "0");
+    $("#clock").textContent = st.lang === "th" ? `${String(H).padStart(2, "0")}:${M}` : `${H % 12 || 12}:${M} ${H < 12 ? "AM" : "PM"}`; }, 1000);
   setInterval(() => {
     const busyModal = document.querySelector(".modal.open");
     if (!busyModal && Date.now() - idle > 120e3 && (st.view !== "rooms" || st.day || st.start != null)) { st.view = "rooms"; st.day = 0; clear(); }

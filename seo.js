@@ -11,7 +11,8 @@ const path = require("path");
 const vm = require("vm");
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const hhmm = (h) => String(h).padStart(2, "0") + ":00";
+const hhmm = (h) => String(h).padStart(2, "0") + ":00"; // 24 h: Thai copy and schema.org
+const ampm = (h) => (h % 12 || 12) + (h < 12 ? " am" : " pm"); // English copy
 const fmt = (s, vars) => String(s).replace(/\{(\w+)\}/g, (_, k) => (vars && k in vars ? vars[k] : ""));
 const thb = (n) => "฿" + Number(n).toLocaleString("en-US");
 
@@ -23,7 +24,7 @@ const META = {
   },
   en: {
     title: "Podcast & Content Studio Hire by the Hour, Bangkok | Yaru Studio",
-    description: (from, c) => `Hire one of 4 podcast and content studios by the hour on Rama 4 Road near One Bangkok. Bring your own kit or rent ours. From ${from}/hr, open daily ${hhmm(c.openHour)}–${hhmm(c.closeHour)}. Book and pay online.`,
+    description: (from, c) => `Hire one of 4 podcast and content studios by the hour on Rama 4 Road near One Bangkok. Bring your own kit or rent ours. From ${from}/hr, open daily ${ampm(c.openHour)}–${ampm(c.closeHour)}. Book and pay online.`,
     locale: "en_US",
   },
 };
@@ -85,7 +86,8 @@ function createSeo({ CFG, publicDir, siteUrl }) {
     const t = I18N[lang];
     const m = META[lang];
     const desc = m.description(fromRate, CFG);
-    const vars = { open: hhmm(CFG.openHour), close: hhmm(CFG.closeHour) };
+    const tm = lang === "th" ? hhmm : ampm;
+    const vars = { open: tm(CFG.openHour), close: tm(CFG.closeHour) };
     let html = template
       .replace(/<html lang="[^"]*">/, `<html lang="${lang}">`)
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(m.title)}</title>`)

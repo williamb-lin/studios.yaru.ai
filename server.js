@@ -20,6 +20,7 @@ const { createSync } = require("./airtable");
 const mountAdmin = require("./admin");
 const { createCalendar, icsFeed } = require("./gcal");
 const { createSeo } = require("./seo");
+const { createPeak } = require("./peak");
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_DEPLOYED = process.env.REPLIT_DEPLOYMENT === "1";
@@ -56,7 +57,9 @@ const airtable = createSync({
 });
 // Google Calendar copy (no-op until GOOGLE_CALENDAR_ID + GOOGLE_CALENDAR_KEY are set).
 const gcal = createCalendar({ STUDIOS, CFG, siteUrl: (process.env.PUBLIC_BASE_URL || SITE_URL).replace(/\/+$/, "") });
-const sync = (b) => { airtable.sync(b); gcal.sync(b); };
+// PEAK invoices + receipts (peak.js); made in main() once the database is ready. Off until the PEAK_* secrets are set.
+let peak = null;
+const sync = (b) => { airtable.sync(b); gcal.sync(b); peak?.sync(b); };
 // Private link for the read-only calendar feed. Changes when ADMIN_PASSWORD changes.
 const icsToken = () => (process.env.ADMIN_PASSWORD ? crypto.createHash("sha256").update("ics|" + process.env.ADMIN_PASSWORD).digest("hex").slice(0, 24) : "");
 // Release unpaid holds a little after Beam's link expires, in case a payment is mid-flight.
@@ -227,6 +230,20 @@ function createStore() {
       async mergeParams(ref, obj) {
         await pool.query("UPDATE bookings SET params = COALESCE(params, '{}'::jsonb) || $2::jsonb WHERE ref = $1", [ref, JSON.stringify(obj)]);
       },
+      // PEAK documents per payment live in params.peak_docs[key]. claimPeak sets one only if it is missing,
+      // failed, or stuck "working" for 10+ minutes — atomically, so a payment never gets documents twice.
+      async claimPeak(ref, key, obj) {
+        const r = await pool.query(
+          `UPDATE bookings SET params = COALESCE(params, '{}'::jsonb) || jsonb_build_object('peak_docs', COALESCE(params->'peak_docs', '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb))
+           WHERE ref = $1 AND (params->'peak_docs'->$2 IS NULL OR params->'peak_docs'->$2->>'state' = 'failed'
+             OR (params->'peak_docs'->$2->>'state' = 'working' AND (params->'peak_docs'->$2->>'at')::timestamptz < now() - interval '10 minutes'))
+           RETURNING ref`, [ref, key, JSON.stringify(obj)]);
+        return r.rowCount === 1;
+      },
+      async setPeakDoc(ref, key, obj) {
+        await pool.query(`UPDATE bookings SET params = COALESCE(params, '{}'::jsonb) || jsonb_build_object('peak_docs', COALESCE(params->'peak_docs', '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb)) WHERE ref = $1`,
+          [ref, key, JSON.stringify(obj)]);
+      },
       async byRef(ref) {
         return (await pool.query("SELECT * FROM bookings WHERE ref = $1", [ref])).rows[0] || null;
       },
@@ -342,6 +359,21 @@ function createStore() {
     },
     async byRef(ref) {
       return read().bookings.find((b) => b.ref === ref) || null;
+    },
+    async claimPeak(ref, key, obj) {
+      const db = read();
+      const b = db.bookings.find((x) => x.ref === ref);
+      const cur = b?.params?.peak_docs?.[key];
+      if (!b || (cur && !(cur.state === "failed" || (cur.state === "working" && Date.parse(cur.at) < Date.now() - 600e3)))) return false;
+      b.params = { ...(b.params || {}), peak_docs: { ...(b.params?.peak_docs || {}), [key]: obj } };
+      write(db);
+      return true;
+    },
+    async setPeakDoc(ref, key, obj) {
+      const db = read();
+      const b = db.bookings.find((x) => x.ref === ref);
+      if (b) b.params = { ...(b.params || {}), peak_docs: { ...(b.params?.peak_docs || {}), [key]: obj } };
+      write(db);
     },
     async byLink(id) {
       return read().bookings.find((b) => b.payment_link_id === id) || null;
@@ -529,6 +561,7 @@ const publicBooking = (b) => ({
 async function main() {
   const store = createStore();
   await store.init();
+  peak = createPeak({ store, STUDIOS, hhmm });
 
   const app = express();
   app.disable("x-powered-by");
@@ -762,7 +795,7 @@ async function main() {
 
   // Staff backend (/admin): see admin.js.
   mountAdmin(app, { store, CFG, ROOMS, STUDIOS, esc, hhmm, clip, todayBkk, addDays, validDate, newRef, pickAddons, roomPrice,
-    checkAdmin, BEAM, beamRequest, siteBase, sync, airtable, csvCell, gcal, icsToken });
+    checkAdmin, BEAM, beamRequest, siteBase, sync, airtable, csvCell, gcal, icsToken, peak });
 
   // Read-only calendar feed (Add calendar → From URL). The token in the link is the password.
   app.get("/calendar/:file", async (req, res) => {
@@ -824,7 +857,7 @@ async function main() {
     res.json({ ref });
   });
 
-  app.get("/api/health", (_req, res) => res.json({ ok: true, storage: store.kind, beam: BEAM.ready ? BEAM.env : DEV_PAY ? "dev" : "off", webhook: Boolean(BEAM.hmacKey), calendar: gcal.ready, airtable: airtable.ready }));
+  app.get("/api/health", (_req, res) => res.json({ ok: true, storage: store.kind, beam: BEAM.ready ? BEAM.env : DEV_PAY ? "dev" : "off", webhook: Boolean(BEAM.hmacKey), calendar: gcal.ready, airtable: airtable.ready, peak: peak.ready }));
 
   // SEO: server-rendered home page, robots.txt, sitemap.xml, noindex on non-canonical hosts (seo.js).
   const seo = createSeo({ CFG, publicDir: PUBLIC_DIR, siteUrl: SITE_URL });

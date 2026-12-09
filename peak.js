@@ -1,0 +1,183 @@
+// PEAK (peakaccount.com) accounting: every payment on a booking gets an invoice + a receipt in PEAK.
+//   Deposit paid (Beam, online)            -> deposit invoice + deposit receipt
+//   Balance paid (Beam link, cash, transfer) -> balance invoice + balance receipt
+// Prices on the site include 7% VAT, so lines are sent as "price includes VAT" and PEAK splits out the VAT.
+// For services the tax point is payment, so the RECEIPT is the tax invoice (ใบเสร็จรับเงิน/ใบกำกับภาษี) and
+// the invoice is a plain bill (ใบแจ้งหนี้). Both are approved straight away.
+// Links to each PDF are kept on the booking for /admin (Bookings) and the PEAK CSV.
+//
+// One document pair per payment, never twice: a payment is "claimed" in the database before PEAK is called
+// (store.claimPeak), so two servers or a double webhook can't both create it.
+//
+// Env (Replit Secrets): PEAK_CONNECT_ID, PEAK_PASSWORD, PEAK_USER_TOKEN (all three turn it on)
+//   PEAK_ENV=uat to use PEAK's test system (default: production)
+//   PEAK_PAY_BEAM  payment method code in PEAK for money received through Beam (required)
+//   PEAK_PAY_CASH, PEAK_PAY_BANK (transfer / PromptPay), PEAK_PAY_CARD (card at the studio); missing ones fall back to PEAK_PAY_BANK
+//   PEAK_ACCOUNT_CODE (optional revenue account, e.g. 410101), PEAK_PRODUCT_CODE (optional product/service code)
+//   PEAK_VAT=0 if prices do NOT include VAT (no VAT on the documents); PEAK_TAX_INVOICE=0 for plain receipts
+//   PEAK_FROM=YYYY-MM-DD: only payments from this date are sent automatically (default: from when the server started)
+//   PEAK_SIG=base64 if PEAK wants the Time-Signature in base64 (default hex)
+const crypto = require("crypto");
+const { ledger } = require("./ops");
+
+const E = process.env;
+const BASE = E.PEAK_API_BASE /* local testing against a mock only */ || (E.PEAK_ENV === "uat" ? "https://peakengineapidev.azurewebsites.net/api/v1" : "https://api.peakaccount.com/api/v1");
+const VAT = E.PEAK_VAT !== "0";
+const STARTED = new Date().toISOString();
+
+function createPeak({ store, STUDIOS, hhmm }) {
+  const ready = Boolean(E.PEAK_CONNECT_ID && E.PEAK_PASSWORD && E.PEAK_USER_TOKEN);
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(E.PEAK_FROM || "") ? E.PEAK_FROM : STARTED;
+
+  // ---- API ---------------------------------------------------------------------------
+  const stamp = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14); // yyyyMMddHHmmss, UTC
+  const sign = (ts) => crypto.createHmac("sha1", E.PEAK_CONNECT_ID).update(ts).digest(E.PEAK_SIG === "base64" ? "base64" : "hex");
+  let client = { token: "", until: 0 };
+
+  async function call(method, path, body, { auth = true } = {}) {
+    const ts = stamp();
+    const headers = { "Content-Type": "application/json", "Time-Stamp": ts, "Time-Signature": sign(ts) };
+    if (auth) Object.assign(headers, { "Client-Token": await clientToken(), "User-Token": E.PEAK_USER_TOKEN });
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
+      if (res.status === 429 && attempt < 4) { await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt)); continue; }
+      const text = await res.text();
+      let data; try { data = JSON.parse(text); } catch { data = null; }
+      if (!res.ok || !data) throw new Error(`PEAK ${method} ${path} -> HTTP ${res.status} ${text.slice(0, 200)}`);
+      return data;
+    }
+  }
+  // Client token: valid 24 h, cached (PEAK allows only 10 requests a minute for it).
+  async function clientToken() {
+    if (client.token && Date.now() < client.until) return client.token;
+    const d = await call("POST", "/clienttoken", { PeakClientToken: { connectId: E.PEAK_CONNECT_ID, password: E.PEAK_PASSWORD } }, { auth: false });
+    const t = d.PeakClientToken || d.peakClientToken || {};
+    if (!t.token) throw new Error(`PEAK client token refused: ${t.resCode || ""} ${t.resDesc || JSON.stringify(d).slice(0, 200)}`);
+    client = { token: t.token, until: Date.now() + 23 * 3600e3 };
+    return t.token;
+  }
+  // PEAK answers HTTP 200 even when a document fails; the real result is per item.
+  function first(data, wrap, list) {
+    const w = data[wrap] || data[wrap[0].toLowerCase() + wrap.slice(1)] || {};
+    const item = (w[list] || [])[0];
+    if (!item) throw new Error(`PEAK: ${w.resCode || ""} ${w.resDesc || JSON.stringify(data).slice(0, 300)}`);
+    if (String(item.resCode) !== "200") throw new Error(`PEAK: ${item.resCode} ${item.resDesc || ""}`);
+    return item;
+  }
+
+  // ---- What to send ------------------------------------------------------------------------
+  const ymd = (iso) => new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ""); // Bangkok date
+  const room = (b) => (STUDIOS.get(b.studio)?.name.en || b.studio).replace(/^./, (c) => c.toUpperCase());
+  // Payments that get documents: money in, deposit or balance (anything that isn't the deposit counts as balance).
+  const docPayments = (b) => ledger(b).filter((e) => Number(e.amount) > 0 && e.type !== "refund")
+    .map((e) => ({ ...e, key: e.id.replace(/[^\w-]/g, "").slice(0, 32), kind: e.type === "deposit" ? "deposit" : "balance" }));
+  function methodCode(e) {
+    const m = String(e.method || "").toLowerCase();
+    const code = e.online || m.includes("beam") ? E.PEAK_PAY_BEAM
+      : m.includes("cash") ? E.PEAK_PAY_CASH || E.PEAK_PAY_BANK
+      : m.includes("card") ? E.PEAK_PAY_CARD || E.PEAK_PAY_BANK
+      : E.PEAK_PAY_BANK;
+    if (!code) throw new Error(`No PEAK payment method set for "${e.method || "Beam"}" (add PEAK_PAY_BEAM / PEAK_PAY_CASH / PEAK_PAY_BANK in Replit Secrets)`);
+    return code;
+  }
+
+  // The PEAK customer: the company from the booking's "Tax invoice" box if filled in, else the person.
+  // Reused across bookings with the same tax ID / email / phone.
+  async function contactFor(b) {
+    const inv = b.params?.invoice || {};
+    const company = inv.company && inv.tax_id;
+    const key = company ? "tax:" + inv.tax_id : b.email ? "email:" + b.email : "phone:" + (b.phone || b.ref);
+    if (b.params?.peak_contact?.key === key) return b.params.peak_contact;
+    const known = (await store.list()).find((x) => x.params?.peak_contact?.key === key);
+    if (known) { await store.mergeParams(b.ref, { peak_contact: known.params.peak_contact }); return known.params.peak_contact; }
+    const c = company
+      ? { name: inv.company.slice(0, 256), type: 2, taxNumber: inv.tax_id, branchCode: "00000", address: inv.address || "", email: b.email || "", contactFirstName: b.name, contactPhoneNumber: b.phone || "", contactFinanceType: 1 }
+      : { name: (b.name || "Customer").slice(0, 256), type: 0, email: b.email || "", contactPhoneNumber: b.phone || "", contactEmail: b.email || "", contactFinanceType: 1 };
+    const made = first(await call("POST", "/Contacts", { PeakContacts: { contacts: [c] } }), "PeakContacts", "contacts");
+    const saved = { key, id: made.id, code: made.code, name: c.name };
+    await store.mergeParams(b.ref, { peak_contact: saved });
+    return saved;
+  }
+
+  async function makeDocs(b, e) {
+    methodCode(e); // fail before anything is made in PEAK if the payment method isn't set up
+    const contact = await contactFor(b);
+    const day = ymd(e.at);
+    const label = e.kind === "deposit" ? "Deposit 50%" : "Balance";
+    const line = {
+      description: `${label} · ${room(b)} · ${b.date} ${hhmm(b.start_hour)}–${hhmm(b.start_hour + b.hours)} (${b.hours} h) · booking ${b.ref}`,
+      quantity: 1, price: Number(e.amount), discount: "0", vatType: VAT ? 3 : 1, withHoldingTaxAmount: "0",
+      ...(E.PEAK_ACCOUNT_CODE ? { accountCode: E.PEAK_ACCOUNT_CODE } : {}),
+      ...(E.PEAK_PRODUCT_CODE ? { productCode: E.PEAK_PRODUCT_CODE } : {}),
+    };
+    const invoice = first(await call("POST", "/Invoices?getResult=1", { PeakInvoices: { invoices: [{
+      issuedDate: day, dueDate: day, contactId: contact.id, reference: e.key, remark: `Yaru Studio booking ${b.ref} · ${b.name}`,
+      taxStatus: VAT ? 1 : 2, discountTotal: "0", isTaxInvoice: 0, products: [line], status: "Approve",
+    }] } }), "PeakInvoices", "invoices");
+    const doc = (x) => ({ id: x.id, code: x.code, link: x.onlineViewLink || x.documentLink || "", view: x.documentLink || "" });
+    // Save the invoice before the receipt, so a failed receipt is retried without a second invoice.
+    await store.setPeakDoc(b.ref, e.key, { state: "working", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), invoice: doc(invoice) });
+    const receipt = first(await call("POST", "/Receipts/createbyinvoice?getResult=1", { PeakReceipts: { invoiceId: invoice.id, receipts: {
+      issuedDate: day, isTaxInvoice: E.PEAK_TAX_INVOICE === "0" ? 0 : 1, status: "Approve",
+      paidPayments: { payments: [{ amount: Number(e.amount), paymentMethodCode: methodCode(e) }], paymentDate: day, withHoldingTaxAmount: "0" },
+    } } }), "PeakReceipts", "receipts");
+    return { invoice: doc(invoice), receipt: doc(receipt) };
+  }
+
+  // ---- Run -------------------------------------------------------------------------------------
+  let queue = Promise.resolve();
+  // Make the PEAK documents a booking is still missing. force: staff pressed "Create in PEAK" (ignores PEAK_FROM, retries failures).
+  function sync(b, { force = false } = {}) {
+    if (!ready || !b) return Promise.resolve();
+    const job = queue.then(async () => {
+      const fresh = await store.byRef(b.ref);
+      if (!fresh || (fresh.params?.staff && !docPayments(fresh).length)) return;
+      for (const e of docPayments(fresh)) {
+        if (!force && String(e.at) < from) continue;
+        const had = fresh.params?.peak_docs?.[e.key];
+        if (had?.state === "done" || (had?.state === "failed" && !force)) continue;
+        if (!(await store.claimPeak(fresh.ref, e.key, { state: "working", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), invoice: had?.invoice }))) continue;
+        try {
+          let docs;
+          if (had?.invoice?.id) { // invoice exists from an earlier try: only the receipt is missing
+            const r = first(await call("POST", "/Receipts/createbyinvoice?getResult=1", { PeakReceipts: { invoiceId: had.invoice.id, receipts: {
+              issuedDate: ymd(e.at), isTaxInvoice: E.PEAK_TAX_INVOICE === "0" ? 0 : 1, status: "Approve",
+              paidPayments: { payments: [{ amount: Number(e.amount), paymentMethodCode: methodCode(e) }], paymentDate: ymd(e.at), withHoldingTaxAmount: "0" },
+            } } }), "PeakReceipts", "receipts");
+            docs = { invoice: had.invoice, receipt: { id: r.id, code: r.code, link: r.onlineViewLink || r.documentLink || "", view: r.documentLink || "" } };
+          } else docs = await makeDocs(fresh, e);
+          await store.setPeakDoc(fresh.ref, e.key, { state: "done", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), ...docs });
+          console.log(`[peak] ${fresh.ref} ${e.kind} ${e.amount}: invoice ${docs.invoice.code}, receipt ${docs.receipt.code}`);
+        } catch (err) {
+          const cur = (await store.byRef(fresh.ref))?.params?.peak_docs?.[e.key] || {};
+          await store.setPeakDoc(fresh.ref, e.key, { ...cur, state: "failed", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), error: String(err.message).slice(0, 300) });
+          console.warn(`[peak] ${fresh.ref} ${e.kind} failed:`, err.message);
+        }
+      }
+    }).catch((err) => console.warn("[peak]", err.message));
+    queue = job;
+    return job;
+  }
+
+  // For /admin: what PEAK shows for each payment on a booking.
+  const docsFor = (b) => docPayments(b).map((e) => ({ ...e, doc: b.params?.peak_docs?.[e.key] || null }));
+  // For setting up: the payment method codes in this PEAK account.
+  async function paymentMethods() {
+    const out = [];
+    for (let page = 1; page <= 10; page++) {
+      const d = await call("GET", `/PaymentMethods?page=${page}`);
+      const w = d.PeakPaymentMethods || d.peakPaymentMethods || {};
+      const list = w.paymentMethods || w.PaymentMethods || [];
+      out.push(...list);
+      if (list.length < 10) break;
+    }
+    return out;
+  }
+  const setup = () => ({ env: E.PEAK_ENV === "uat" ? "uat" : "production", vat: VAT, taxInvoice: E.PEAK_TAX_INVOICE !== "0", from,
+    pay: { beam: E.PEAK_PAY_BEAM || "", cash: E.PEAK_PAY_CASH || "", bank: E.PEAK_PAY_BANK || "", card: E.PEAK_PAY_CARD || "" },
+    account: E.PEAK_ACCOUNT_CODE || "", product: E.PEAK_PRODUCT_CODE || "" });
+
+  return { ready, sync, docsFor, paymentMethods, setup };
+}
+
+module.exports = { createPeak };

@@ -5,7 +5,7 @@ const { LIVE, money, statusInfo } = require("./ops");
 
 module.exports = function mountAdmin(app, x) {
   const { store, CFG, ROOMS, STUDIOS, esc, hhmm, clip, todayBkk, addDays, validDate, newRef, pickAddons, roomPrice,
-    checkAdmin, BEAM, beamRequest, siteBase, sync, airtable, gcal, icsToken } = x;
+    checkAdmin, BEAM, beamRequest, siteBase, sync, airtable, gcal, icsToken, peak } = x;
 
   // ---------------------------------------------------------------- helpers
   const thb = (n) => (n < 0 ? "−฿" : "฿") + Math.abs(Number(n || 0)).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -95,13 +95,28 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
   }
   const cards = (list, quick, empty) => (list.length ? `<div class="cards">${list.map((b) => card(b, quick)).join("")}</div>` : `<div class="empty">${empty}</div>`);
 
+  // PEAK invoice + receipt links for each payment (deposit, balance). Small for the Bookings table.
+  const kindName = { deposit: "Deposit", balance: "Balance" };
+  const docLink = (d, label) => (d?.code ? (d.link ? `<a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(label || d.code)}</a>` : esc(label || d.code)) : "");
+  function peakCell(b) {
+    const rows = peak.docsFor(b);
+    if (!rows.length) return '<small class="mute">–</small>';
+    return rows.map((e) => {
+      const d = e.doc;
+      const st = !d ? '<small class="mute">not sent</small>' : d.state === "done" ? `${docLink(d.invoice, "Invoice")} · ${docLink(d.receipt, "Receipt")}`
+        : d.state === "failed" ? '<small class="due">failed</small>' : '<small class="mute">sending…</small>';
+      return `<small>${kindName[e.kind]}:</small> ${st}`;
+    }).join("<br>");
+  }
+
   function bookingTable(list, empty = "No bookings.") {
     if (!list.length) return `<div class="empty">${empty}</div>`;
-    return `<div class="wrap"><table><tr><th>Date</th><th>Time</th><th>Room</th><th>Client</th><th>Status</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th></tr>${list.map((b) => {
+    const docs = peak.ready || list.some((b) => b.params?.peak_docs);
+    return `<div class="wrap"><table><tr><th>Date</th><th>Time</th><th>Room</th><th>Client</th><th>Status</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th>${docs ? "<th>PEAK documents</th>" : ""}</tr>${list.map((b) => {
       const m = money(b);
       return `<tr><td>${fmtDate(b.date)}</td><td>${time(b)}</td><td>${esc(roomName(b.studio))}</td>
         <td><a href="/admin/b/${b.ref}"><b>${esc(b.name)}</b></a><br><small>${esc(b.ref)}${b.phone ? " · " + esc(b.phone) : ""}</small></td>
-        <td>${badge(b, m)}</td><td class="num">${thb(m.total)}</td><td class="num">${thb(m.paid)}</td><td class="num">${m.balance ? `<span class="due">${thb(m.balance)}</span>` : "–"}</td></tr>`;
+        <td>${badge(b, m)}</td><td class="num">${thb(m.total)}</td><td class="num">${thb(m.paid)}</td><td class="num">${m.balance ? `<span class="due">${thb(m.balance)}</span>` : "–"}</td>${docs ? `<td>${peakCell(b)}</td>` : ""}</tr>`;
     }).join("")}</table></div>`;
   }
 
@@ -205,6 +220,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     const body = `<h1>Bookings</h1>
       <form class="row" method="get" style="margin:12px 0 16px"><input name="q" value="${esc(q)}" placeholder="Search name, phone, email, booking no., company" style="flex:1;min-width:240px"><button>Search</button></form>
       <p>${tab("upcoming", "Upcoming")} ${tab("past", "Past")} ${tab("cancelled", "Cancelled & no-shows")} ${tab("all", "All")}</p>
+      <p><small><a href="/admin/bookings.csv">Download bookings (CSV)</a> · <a href="/admin/peak.csv">Download PEAK documents (CSV)</a> · <a href="/admin/peak">PEAK setup</a></small></p>
       ${bookingTable(list, q ? "No bookings match that search." : "No bookings here yet.")}`;
     res.send(page(req, "Bookings", "/admin/bookings", body, flashFrom(req)));
   });
@@ -290,6 +306,23 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     res.redirect(303, `/admin/b/${ref}?ok=${encodeURIComponent("Booking created.")}`);
   });
 
+  // ---------------------------------------------------------------- PEAK box on a booking
+  function peakBox(b) {
+    const rows = peak.docsFor(b);
+    if (!peak.ready && !b.params?.peak_docs) return "";
+    const btn = (label) => `<form method="post" action="/admin/b/${b.ref}/peak" style="display:inline"><button class="small ghost">${label}</button></form>`;
+    const body = rows.length ? `<table>${rows.map((e) => {
+      const d = e.doc;
+      const docs = d?.state === "done" ? `Invoice ${docLink(d.invoice)}<br>Receipt ${docLink(d.receipt)}`
+        : d?.state === "failed" ? `<span class="due">Failed</span><br><small>${esc(d.error || "")}</small>${d.invoice?.code ? `<br><small>Invoice ${docLink(d.invoice)} made, receipt missing</small>` : ""}`
+        : d ? '<small class="mute">Sending to PEAK…</small>' : '<small class="mute">Not sent to PEAK</small>';
+      return `<tr><td><b>${kindName[e.kind]}</b><br><small>${thb(e.amount)} · ${esc(e.method || "")}</small></td><td>${docs}</td></tr>`;
+    }).join("")}</table>` : '<p class="mute">No payments yet. Documents are made in PEAK when the deposit and the balance are paid.</p>';
+    const missing = rows.some((e) => e.doc?.state !== "done");
+    return `<div class="box"><h3>PEAK documents</h3>${body}${peak.ready && missing && rows.length ? `<p style="margin:10px 0 0">${btn(rows.some((e) => e.doc?.state === "failed") ? "Try again" : "Create in PEAK now")}</p>` : ""}
+      ${peak.ready ? "" : '<p class="mute">PEAK isn\'t connected on this server.</p>'}</div>`;
+  }
+
   // ---------------------------------------------------------------- One booking
   app.get("/admin/b/:ref", checkAdmin, async (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -342,6 +375,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         </div>
         <div class="box"><h3>Session</h3>${session || '<p class="mute">Nothing to do.</p>'}</div>
       </div><div>
+        ${peakBox(b)}
         <div class="box"><h3>Client</h3><dl class="kv">
           ${kv("Name", esc(b.name))}${kv("Phone", b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : "")}${kv("Email", b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : "")}
           ${kv("Booked via", esc({ web: "Website", line: "LINE", phone: "Phone", walkin: "Walk-in", admin: "Staff", tablet: b.params?.staff ? "Tablet (staff, free)" : "Tablet" }[b.source] || b.source))}${kv("Booked on", fmtAt(b.created_at))}
@@ -472,6 +506,13 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         await note(b, req, "tax invoice", inv.number && !was.number ? `issued ${inv.number}` : "details updated", { invoice: inv });
         return done(res, b, "Tax invoice details saved.");
       }
+      case "peak": {
+        if (!peak.ready) return done(res, b, "PEAK isn't connected on this server.", true);
+        await peak.sync(b, { force: true });
+        const after = peak.docsFor(await store.byRef(b.ref));
+        const bad = after.find((e) => e.doc?.state === "failed");
+        return done(res, b, bad ? `PEAK: ${bad.doc.error}` : "Documents created in PEAK.", Boolean(bad));
+      }
       case "notes": {
         await note(b, req, "notes updated", "", { staff_note: clip(body.staff_note, 2000) });
         return done(res, b, "Notes saved.");
@@ -492,6 +533,47 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     });
     res.set("Content-Type", "text/csv; charset=utf-8").set("Content-Disposition", 'attachment; filename="yaru-studio-bookings.csv"');
     res.send("﻿" + [cols.join(","), ...rows.map((r) => cols.map((c) => x.csvCell(r[c])).join(","))].join("\n"));
+  });
+
+  // Every PEAK document, one row per payment, for the accountant.
+  app.get("/admin/peak.csv", checkAdmin, async (_req, res) => {
+    const cols = ["payment_date", "booking", "client", "room", "session_date", "type", "amount_thb", "method", "invoice_no", "invoice_pdf", "receipt_no", "receipt_pdf", "status", "error"];
+    const rows = [];
+    for (const b of await store.list()) {
+      for (const e of peak.docsFor(b)) {
+        const d = e.doc || {};
+        rows.push({ payment_date: todayBkk(Date.parse(e.at)), booking: b.ref, client: b.name, room: roomName(b.studio), session_date: b.date, type: kindName[e.kind], amount_thb: e.amount,
+          method: e.method, invoice_no: d.invoice?.code, invoice_pdf: d.invoice?.link, receipt_no: d.receipt?.code, receipt_pdf: d.receipt?.link,
+          status: d.state === "done" ? "done" : d.state || "not sent", error: d.error });
+      }
+    }
+    rows.sort((a, c) => String(c.payment_date).localeCompare(String(a.payment_date)));
+    res.set("Content-Type", "text/csv; charset=utf-8").set("Content-Disposition", 'attachment; filename="yaru-studio-peak-documents.csv"');
+    res.send("\ufeff" + [cols.join(","), ...rows.map((r) => cols.map((c) => x.csvCell(r[c])).join(","))].join("\n"));
+  });
+
+  // Setup check: is PEAK connected, which settings are in use, and the payment method codes to put in Replit Secrets.
+  app.get("/admin/peak", checkAdmin, async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const s = peak.setup();
+    let methods = "";
+    if (peak.ready) {
+      try {
+        const list = await peak.paymentMethods();
+        methods = list.length ? `<div class="wrap"><table><tr><th>Code</th><th>Name</th><th>Bank / account</th></tr>${list.map((m) => `<tr><td><b>${esc(m.code)}</b></td><td>${esc(m.name)}</td><td>${esc([m.bankName, m.accountNumber].filter(Boolean).join(" · "))}</td></tr>`).join("")}</table></div>` : '<p class="mute">PEAK returned no payment methods.</p>';
+      } catch (e) { methods = `<div class="flash err">Couldn't reach PEAK: ${esc(e.message)}</div>`; }
+    }
+    const row = (k, v) => `<tr><td>${k}</td><td>${v || '<span class="due">not set</span>'}</td></tr>`;
+    const body = `<p><a href="/admin/bookings">← Bookings</a></p><h1>PEAK</h1>
+      <p class="sub">Each paid deposit and balance gets an invoice and a receipt (the receipt is the tax invoice) in PEAK. Prices include VAT${s.vat ? " (7% is worked out inside the price)" : " — VAT is OFF"}.</p>
+      <div class="box"><h3>Status</h3><table>${row("Connected", peak.ready ? `yes (${s.env})` : "")}${row("Payments sent from", esc(s.from.slice(0, 10)))}
+        ${row("Receipt is a tax invoice", s.taxInvoice ? "yes" : "no")}${row("Beam payments → PEAK_PAY_BEAM", esc(s.pay.beam))}${row("Cash → PEAK_PAY_CASH", esc(s.pay.cash) || (s.pay.bank ? `<small class="mute">uses PEAK_PAY_BANK</small>` : ""))}
+        ${row("Transfer / PromptPay → PEAK_PAY_BANK", esc(s.pay.bank))}${row("Card at studio → PEAK_PAY_CARD", esc(s.pay.card) || (s.pay.bank ? `<small class="mute">uses PEAK_PAY_BANK</small>` : ""))}
+        ${row("Revenue account (optional)", esc(s.account) || '<small class="mute">PEAK default</small>')}${row("Product code (optional)", esc(s.product) || '<small class="mute">none</small>')}</table></div>
+      ${peak.ready ? `<h2>Payment methods in your PEAK account</h2><p class="sub">Put the right codes into Replit Secrets (PEAK_PAY_BEAM, PEAK_PAY_CASH, PEAK_PAY_BANK, PEAK_PAY_CARD), then republish.</p>${methods}`
+        : `<div class="box"><h3>To connect</h3><p>Add these in Replit → Secrets, then republish: <b>PEAK_CONNECT_ID</b>, <b>PEAK_PASSWORD</b>, <b>PEAK_USER_TOKEN</b> (from PEAK), and <b>PEAK_PAY_BEAM</b>. To try PEAK's test system first, also add <b>PEAK_ENV</b> = uat.</p></div>`}
+      <p><a href="/admin/peak.csv">Download all PEAK documents (CSV)</a></p>`;
+    res.send(page(req, "PEAK", "", body, flashFrom(req)));
   });
 
   app.post("/admin/airtable/resync", checkAdmin, async (_req, res) => {

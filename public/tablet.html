@@ -30,6 +30,10 @@ main { flex: 1; overflow: auto; padding: 18px 24px 140px; }
 .chip { flex: none; border: 2px solid var(--line); border-radius: 14px; padding: 10px 16px; text-align: left; min-width: 130px; }
 .chip small { display: block; font-size: 14px; opacity: .65; }
 .chip[aria-pressed="true"] { border-color: var(--red); background: #fdeef0; }
+.chip.room { display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; }
+.chip.room img { width: 72px; height: 54px; object-fit: cover; border-radius: 9px; flex: none; }
+.pic { width: 100%; height: 190px; object-fit: cover; border-radius: 16px; display: block; margin: 0 0 14px; }
+.pic-sm { height: 120px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .slot { border: 2px solid var(--line); border-radius: 14px; padding: 16px 10px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
 .slot small { display: block; font-size: 14px; opacity: .7; }
@@ -89,6 +93,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
 </div>
 
 <div class="modal" id="m-pay"><div class="card">
+  <img class="pic" data-pic alt="">
   <h2 data-t="payTitle"></h2><p id="pay-what"></p>
   <form id="f-pay" autocomplete="off">
     <label><span data-t="name"></span><input type="text" name="name" required maxlength="100"></label>
@@ -101,6 +106,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
 </div></div>
 
 <div class="modal" id="m-qr"><div class="card big">
+  <img class="pic pic-sm" data-pic alt="">
   <h2 data-t="scanTitle"></h2><p id="qr-what"></p>
   <div class="qr" id="qr"></div>
   <p id="qr-timer" class="mono"></p>
@@ -108,16 +114,18 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
 </div></div>
 
 <div class="modal" id="m-staff"><div class="card">
+  <img class="pic" data-pic alt="">
   <h2 data-t="staffTitle"></h2><p id="staff-what"></p>
   <form id="f-staff" autocomplete="off">
     <label><span data-t="yourName"></span><input type="text" name="name" required maxlength="100"></label>
-    <label><span data-t="pin"></span><input type="password" name="pin" required inputmode="numeric" maxlength="20"></label>
+    <label><span data-t="pin"></span><input type="password" name="pin" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
     <div class="err" id="staff-err"></div>
     <div class="row"><button class="btn btn-line" type="button" data-close data-t="back"></button><button class="btn btn-red" data-t="bookFree"></button></div>
   </form>
 </div></div>
 
 <div class="modal" id="m-done"><div class="card big">
+  <img class="pic" data-pic alt="">
   <div class="tick">✓</div><h2 data-t="doneTitle"></h2><p id="done-what"></p>
   <div class="row"><button class="btn btn-red" type="button" data-close data-t="ok"></button></div>
 </div></div>
@@ -132,7 +140,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
       total: "รวม {t} · มัดจำ {d}", payTitle: "จองและจ่ายมัดจำ", name: "ชื่อ", phone: "เบอร์โทร", email: "อีเมล (รับใบยืนยัน)",
       agree: "ฉันยอมรับว่ามัดจำ 50% ไม่สามารถคืนเงินได้ ส่วนที่เหลือจ่ายที่สตูดิโอ", back: "ย้อนกลับ", showQr: "แสดง QR จ่ายเงิน",
       scanTitle: "สแกนเพื่อจ่ายมัดจำ", scanWhat: "สแกนด้วยมือถือ จ่ายมัดจำ {d} ผ่าน Beam (พร้อมเพย์ โมบายแบงกิ้ง บัตร)", hold: "ล็อกเวลาไว้ให้อีก {m}",
-      cancel: "ยกเลิก", staffTitle: "จองสำหรับพนักงาน", yourName: "ชื่อของคุณ", pin: "รหัส PIN", bookFree: "จองฟรี",
+      cancel: "ยกเลิก", staffTitle: "จองสำหรับพนักงาน", yourName: "ชื่อของคุณ", pin: "รหัส PIN 4 หลัก", needName: "ใส่ชื่อก่อน แล้วพิมพ์รหัสอีกครั้ง", bookFree: "จองฟรี",
       doneTitle: "จองเรียบร้อย", ok: "ตกลง", noStaff: "ยังไม่ได้ตั้งรหัสพนักงาน", errContact: "กรอกชื่อ เบอร์โทร และอีเมลให้ครบ",
       errTaken: "ช่วงเวลานี้เพิ่งถูกจองไป ลองเลือกใหม่", errPin: "รหัส PIN ไม่ถูกต้อง", errGeneric: "เกิดข้อผิดพลาด ลองอีกครั้ง", expired: "หมดเวลาจ่ายเงิน เวลาถูกปล่อยแล้ว" },
     en: { room: "Room", day: "Day", time: "Time (tap the start hour, then the last hour)", staffBtn: "Staff (free)", payBtn: "Book & pay",
@@ -141,7 +149,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
       total: "Total {t} · deposit {d}", payTitle: "Book & pay the deposit", name: "Name", phone: "Phone", email: "Email (for your confirmation)",
       agree: "I accept that the 50% deposit is non-refundable. The balance is paid at the studio.", back: "Back", showQr: "Show payment QR",
       scanTitle: "Scan to pay the deposit", scanWhat: "Scan with your phone and pay the {d} deposit on Beam (PromptPay, mobile banking, card)", hold: "Held for you for {m}",
-      cancel: "Cancel", staffTitle: "Staff booking", yourName: "Your name", pin: "PIN", bookFree: "Book free",
+      cancel: "Cancel", staffTitle: "Staff booking", yourName: "Your name", pin: "4-digit PIN", needName: "Add your name first, then type the PIN again", bookFree: "Book free",
       doneTitle: "You're booked", ok: "OK", noStaff: "Staff PIN isn't set up yet", errContact: "Please fill in name, phone and email",
       errTaken: "Those hours were just taken. Pick again.", errPin: "Wrong PIN", errGeneric: "Something went wrong. Try again.", expired: "Payment time ran out. The hours were released." },
   };
@@ -162,6 +170,9 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   // Same price rule as the website (app.js quote / server roomPrice).
   const price = (r, d, h) => { let p = on(r.rate, d) * h; if (r.halfDay && h <= 4) p = Math.min(p, on(r.halfDay, d)); if (r.fullDay) p = Math.min(p, on(r.fullDay, d)); return p; };
   const depRate = () => (st.cfg.depositRate > 0 && st.cfg.depositRate < 1 ? st.cfg.depositRate : 1);
+  const photo = (r) => (r.photos && r.photos[0]) || r.photo || "";
+  // The chosen room's photo at the top of each pop-up, so people can see which room they're booking.
+  const setPics = () => document.querySelectorAll("[data-pic]").forEach((img) => { img.src = photo(room()); img.hidden = !photo(room()); });
   const hours = () => (st.start == null ? 0 : st.end - st.start + 1);
   const when = () => `${room().name[st.lang]} · ${fmtDay(date())} · ${hhmm(st.start)}–${hhmm(st.end + 1)}`;
   const fmtDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString(st.lang === "th" ? "th-TH" : "en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
@@ -171,7 +182,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
     document.querySelectorAll("[data-t]").forEach((n) => (n.textContent = t(n.dataset.t)));
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === st.lang)));
     if (!st.cfg) return;
-    $("#rooms").innerHTML = rooms().map((r) => `<button class="chip" type="button" data-room="${r.id}" aria-pressed="${r.id === room().id}">${esc(r.name[st.lang])}<small>${thb(on(r.rate, date()))} / ${st.lang === "th" ? "ชม." : "hr"}</small></button>`).join("");
+    $("#rooms").innerHTML = rooms().map((r) => `<button class="chip room" type="button" data-room="${r.id}" aria-pressed="${r.id === room().id}">${photo(r) ? `<img src="${esc(photo(r))}" alt="" loading="lazy">` : ""}<span>${esc(r.name[st.lang])}<small>${thb(on(r.rate, date()))} / ${st.lang === "th" ? "ชม." : "hr"}</small></span></button>`).join("");
     $("#days").innerHTML = Array.from({ length: 7 }, (_, i) => { const d = addDays(today(), i);
       return `<button class="chip" type="button" data-day="${i}" aria-pressed="${i === st.day}">${i === 0 ? t("today") : i === 1 ? t("tomorrow") : fmtDay(d)}<small>${i < 2 ? fmtDay(d) : ""}</small></button>`; }).join("");
     const a = st.avail, nowH = bkkNow().getUTCHours();
@@ -215,7 +226,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
     render();
   }
   const clear = () => { st.start = st.end = null; st.hint = ""; };
-  const open = (id) => { document.querySelectorAll(".modal").forEach((m) => m.classList.remove("open")); if (id) $(id).classList.add("open"); };
+  const open = (id) => { setPics(); document.querySelectorAll(".modal").forEach((m) => m.classList.remove("open")); if (id) $(id).classList.add("open"); };
   const resetForms = () => { $("#f-pay").reset(); $("#f-staff").reset(); $("#pay-err").textContent = $("#staff-err").textContent = ""; };
   function done(msg) { clearInterval(st.poll); st.poll = null; resetForms(); clear(); $("#done-what").textContent = msg; open("#m-done"); load(); setTimeout(() => { if ($("#m-done").classList.contains("open")) open(null); }, 15000); }
 
@@ -259,6 +270,12 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
     } catch { err.textContent = t("errGeneric"); } finally { btn.disabled = false; }
   });
 
+  // 4-digit PIN: books as soon as the 4th digit is typed (if the name is filled in).
+  $("#f-staff").pin.addEventListener("input", (e) => {
+    e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
+    const f = $("#f-staff");
+    if (e.target.value.length === 4) { if (f.name.value.trim()) f.requestSubmit(); else { $("#staff-err").textContent = t("needName"); f.name.focus(); } }
+  });
   $("#f-staff").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target), err = $("#staff-err"); err.textContent = "";
@@ -270,6 +287,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
         body: JSON.stringify({ pin: f.get("pin"), name, studio: room().id, date: date(), start: st.start, hours: hours() }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok) return done(`${what} · ${name}`);
+      if (data.code === "bad_pin") e.target.pin.value = "";
       err.textContent = data.code === "bad_pin" ? t("errPin") : data.code === "locked" ? data.message : data.code === "taken" || data.code === "invalid_slot" ? t("errTaken") : t("errGeneric");
       if (data.code === "taken") load();
     } catch { err.textContent = t("errGeneric"); } finally { btn.disabled = false; }

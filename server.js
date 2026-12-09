@@ -785,11 +785,11 @@ async function main() {
   const pinLocked = (ip) => (pinFails.get(ip) || []).filter((t) => Date.now() - t < 15 * 60e3).length >= 5;
   const pinOk = (pin) => {
     const want = String(process.env.TABLET_PIN || "");
-    if (want.length < 4) return false;
+    if (!/^\d{4}$/.test(want)) return false; // TABLET_PIN must be exactly 4 digits
     const h = (v) => crypto.createHash("sha256").update(String(v)).digest();
     return crypto.timingSafeEqual(h(pin), h(want));
   };
-  app.get("/api/tablet/config", (_req, res) => res.set("Cache-Control", "no-store").json({ staff: String(process.env.TABLET_PIN || "").length >= 4 }));
+  app.get("/api/tablet/config", (_req, res) => res.set("Cache-Control", "no-store").json({ staff: /^\d{4}$/.test(String(process.env.TABLET_PIN || "")) }));
   app.post("/api/tablet/staff", async (req, res) => {
     const ip = req.ip;
     if (pinLocked(ip)) return res.status(429).json({ code: "locked", message: "Too many wrong PINs. Try again in 15 minutes." });

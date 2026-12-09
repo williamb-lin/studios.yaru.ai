@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Yaru Studio · การจอง</title>
+<meta name="theme-color" content="#D12D40">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="result" style="background:var(--cream)">
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/assets/Yaru_White_Logo_Transparent.svg" alt="Yaru"><span>studio</span></a>
+    <div class="lang" role="group" aria-label="Language" style="margin-left:auto">
+      <button type="button" data-lang="th">ไทย</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+<main><div class="wrap"><div class="card" id="card" aria-live="polite"></div></div></main>
+
+<script src="/i18n.js"></script>
+<script>
+(() => {
+  const T = {
+    th: {
+      checking: ["กำลังยืนยันการชำระเงิน", "รอสักครู่ ปกติใช้ไม่กี่วินาที อย่าเพิ่งปิดหน้านี้"],
+      pending: ["ยังไม่ได้รับการชำระเงิน", "เราล็อกช่วงเวลาไว้ให้ถึง {until} น. ถ้าจ่ายแล้ว รอสักครู่หน้านี้จะอัปเดตเอง"],
+      paid: ["จองสำเร็จแล้ว", "แคปหน้าจอนี้ไว้ แล้วเจอกันที่สตูดิโอ ทีมเราจะติดต่อทางอีเมลหรือโทรศัพท์ถ้ามีอะไรเพิ่มเติม"],
+      expired: ["หมดเวลาชำระเงิน", "ช่วงเวลานี้ถูกปล่อยคืนแล้ว และไม่มีการตัดเงิน จองใหม่ได้เลย"],
+      cancelled: ["ยกเลิกการชำระเงินแล้ว", "ไม่มีการตัดเงิน และเราปล่อยช่วงเวลานี้คืนแล้ว"],
+      conflict: ["ได้รับเงินแล้ว แต่เวลานี้ถูกจองไปก่อน", "การชำระเงินเข้ามาหลังหมดเวลาล็อก ทีมเราจะติดต่อเพื่อเลื่อนเวลาหรือคืนเงินเต็มจำนวน หรือทักไลน์ @Yaru พร้อมเลขการจอง"],
+      gone: ["ไม่พบการจองนี้", "ทักไลน์ @Yaru ถ้าต้องการความช่วยเหลือ"],
+      ref: "เลขการจอง", studio: "ห้อง", date: "วันที่", time: "เวลา", paidLabel: "ชำระแล้ว", total: "ยอดรวม", deposit: "มัดจำที่ชำระแล้ว (ไม่คืนเงิน)", invoice: "ขอใบกำกับภาษี", invoiceNote: "ต้องการใบกำกับภาษี? แตะปุ่มด้านล่างเพื่อเปิดไลน์ @yaru แล้วกดปุ่มขอใบกำกับภาษี เลขการจองของคุณจะถูกใส่ไว้ในข้อความให้แล้ว", invoiceMsg: "ขอใบกำกับภาษี · เลขการจอง {ref}", depositDue: "มัดจำที่ต้องชำระ", balance: "ยอดคงเหลือ ชำระที่สตูดิโอ",
+      again: "จองอีกครั้ง", home: "กลับหน้าแรก", cal: "เพิ่มลงปฏิทิน Google", devpay: "จำลองการจ่ายเงิน (ทดสอบ)",
+    },
+    en: {
+      checking: ["confirming your payment", "This usually takes a few seconds. Keep this page open."],
+      pending: ["payment not received yet", "We're holding your slot until {until}. If you've paid, this page will update in a moment."],
+      paid: ["you're booked", "Screenshot this page and we'll see you at the studio. We'll email or call if anything changes."],
+      expired: ["payment time ran out", "The slot has been released and you weren't charged. Book again any time."],
+      cancelled: ["payment cancelled", "You weren't charged, and the slot has been released."],
+      conflict: ["paid, but the time was taken", "Your payment arrived after the hold ran out. We'll contact you to move the time or refund you in full. You can also message LINE @Yaru with your booking number."],
+      gone: ["booking not found", "Message LINE @Yaru if you need help."],
+      ref: "Booking no.", studio: "Room", date: "Date", time: "Time", paidLabel: "Paid", total: "Total", deposit: "Deposit paid (non-refundable)", invoice: "Request a tax invoice", invoiceNote: "Need a tax invoice? Tap below to open LINE @yaru and use the tax invoice button. Your booking number is already in the message.", invoiceMsg: "Tax invoice request · booking {ref}", depositDue: "Deposit to pay", balance: "Balance, paid at the studio",
+      again: "Book again", home: "Back to home", cal: "Add to Google Calendar", devpay: "Simulate payment (test)",
+    },
+  };
+  const q = new URLSearchParams(location.search);
+  const ref = q.get("ref") || "";
+  let lang = getLang(), cfg = null, b = null, state = "checking", polls = 0, timer = null;
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  function calLink() {
+    const s = [...cfg.studios, ...(cfg.classrooms || [])].find((x) => x.id === b.studio);
+    const utc = (h) => new Date(Date.parse(b.date + "T00:00:00Z") + (h - 7) * 3600e3).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const p = new URLSearchParams({
+      action: "TEMPLATE", text: `Yaru Studio · ${s.name[lang]}`, dates: `${utc(b.start)}/${utc(b.start + b.hours)}`,
+      details: `${T[lang].ref} ${b.ref}`, location: "Yaru, WorkLab 17F, Rama 4, Bangkok",
+    });
+    return "https://calendar.google.com/calendar/render?" + p;
+  }
+
+  function render() {
+    const L = T[lang];
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-lang]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.lang === lang)));
+    const [title, lead] = L[state];
+    const until = b?.holdUntil ? new Date(b.holdUntil).toLocaleTimeString(lang === "th" ? "th-TH" : "en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" }) : "";
+    let rows = "";
+    if (b && cfg) {
+      const s = [...cfg.studios, ...(cfg.classrooms || [])].find((x) => x.id === b.studio);
+      const row = (k, v) => `<div class="sum-row"><span>${k}</span><span>${esc(v)}</span></div>`;
+      rows = row(L.ref, b.ref) + row(L.studio, s ? s.name[lang] : b.studio) +
+        row(L.date, fmtDate(b.date, lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" })) +
+        row(L.time, `${hhmm(b.start)}–${hhmm(b.start + b.hours)}`) +
+        (b.balance
+          ? row(L.total, thb(b.total)) + row(state === "paid" || state === "conflict" ? L.deposit : L.depositDue, thb(b.amount)) + row(L.balance, thb(b.balance))
+          : row(state === "paid" || state === "conflict" ? L.paidLabel : L.total, thb(b.amount)));
+    }
+    const actions = [];
+    if (state === "paid") actions.push(`<a class="btn btn-red" target="_blank" rel="noopener" href="${esc(calLink())}">${L.cal}</a>`, `<a class="btn btn-line" href="/">${L.home}</a>`);
+    else if (["expired", "cancelled"].includes(state)) actions.push(`<a class="btn btn-red" href="/?studio=${esc(b?.studio || "")}#book">${L.again}</a>`);
+    else if (state === "gone" || state === "conflict") actions.push(`<a class="btn btn-line" href="/">${L.home}</a>`);
+    // Tax invoice: opens a chat with the Yaru LINE OA, booking number pre-typed.
+    let invoice = "";
+    if (b && cfg?.lineOa && ["checking", "pending", "paid", "conflict"].includes(state)) {
+      const href = `https://line.me/R/oaMessage/${encodeURIComponent(cfg.lineOa)}/?${encodeURIComponent(fmt(L.invoiceMsg, { ref: b.ref }))}`;
+      invoice = `<div class="invoice"><p>${esc(L.invoiceNote)}</p><a class="btn btn-line" target="_blank" rel="noopener" href="${esc(href)}">${esc(L.invoice)}</a></div>`;
+    }
+    if (q.get("devpay") && cfg?.devPay && ["checking", "pending"].includes(state)) actions.push(`<button class="btn btn-line" id="devpay" type="button">${L.devpay}</button>`);
+    document.getElementById("card").innerHTML =
+      `<h1>${esc(title)}</h1><p class="lead">${esc(fmt(lead, { until }))}</p>${rows}<div class="actions">${actions.join("")}</div>${invoice}`;
+  }
+
+  async function check() {
+    try {
+      const r = await fetch(`/api/booking?ref=${encodeURIComponent(ref)}`);
+      if (r.status === 404 || r.status === 400) { state = "gone"; return render(); }
+      if (!r.ok) throw new Error(r.status);
+      b = await r.json();
+      state = { paid: "paid", conflict: "conflict", pending: polls < 20 ? "checking" : "pending" }[b.status] || (q.get("cancelled") ? "cancelled" : b.status === "expired" ? "expired" : "gone");
+    } catch {}
+    render();
+    if (b?.status === "pending") timer = setTimeout(check, polls++ < 20 ? 3000 : 10000);
+  }
+
+  document.addEventListener("click", async (e) => {
+    const x = e.target.closest("button");
+    if (!x) return;
+    if (x.dataset.lang) { lang = x.dataset.lang; saveLang(lang); render(); }
+    if (x.id === "devpay") { await fetch("/api/dev/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref }) }); clearTimeout(timer); check(); }
+  });
+
+  render();
+  fetch("/api/config").then((r) => r.json()).then(async (c) => {
+    cfg = c;
+    if (!/^YS-[0-9A-F]{10}$/.test(ref)) { state = "gone"; return render(); }
+    if (q.get("cancelled")) {
+      // Back from Beam's cancel button: release the hold now (server double-checks payment first).
+      const r = await fetch("/api/booking/abandon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ref }) }).catch(() => null);
+      if (r?.ok) b = await r.json();
+    }
+    check();
+  });
+})();
+</script>
+</body>
+</html>

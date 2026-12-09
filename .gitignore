@@ -1,0 +1,8 @@
+node_modules/
+data/
+.env
+*.json.key
+copy-review/
+docs/
+.claude/
+.DS_Store

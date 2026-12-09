@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yaru Studio · สตูดิโอพอดแคสต์และคอนเทนต์ กรุงเทพฯ</title>
+<meta name="description" content="จองสตูดิโอพอดแคสต์และคอนเทนต์รายชั่วโมง 4 ห้อง พร้อมไมค์ กล้อง และไฟ จองและจ่ายออนไลน์ได้ทันที">
+<meta property="og:title" content="Yaru Studio">
+<meta property="og:description" content="Four podcast and content studios in Bangkok. Book by the hour.">
+<meta name="theme-color" content="#D12D40">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/fonts/PPValve-PlainExtrabold.otf" as="font" type="font/otf" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#">yaru studio</a>
+    <nav aria-label="Main">
+      <a href="#studios" data-i18n="nav.studios"></a>
+      <a href="#classrooms" data-i18n="nav.classrooms"></a>
+      <a href="#services" data-i18n="nav.services"></a>
+      <a href="#visit" data-i18n="nav.visit"></a>
+      <a href="#faq" data-i18n="nav.faq"></a>
+      <a href="#book" class="nav-book" data-i18n="nav.book"></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="th">ไทย</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <!-- Background loop: Yaru classroom footage (R001 + R004), muted, under a red overlay. -->
+  <video class="hero-bg" id="hero-video" muted loop playsinline preload="metadata" poster="/media/hero-poster.webp" aria-hidden="true"></video>
+  <div class="wrap">
+    <h1>yaru studio</h1>
+    <p data-i18n="hero.lead"></p>
+    <div class="cta">
+      <a class="btn btn-white" href="#book" data-i18n="hero.cta"></a>
+      <a class="btn btn-ghost" href="#studios" data-i18n="hero.cta2"></a>
+    </div>
+    <div class="facts">
+      <div><b>4</b><span data-i18n="hero.f1"></span></div>
+      <div><b>2</b><span data-i18n="hero.f2"></span></div>
+      <div><b>1</b><span data-i18n="hero.f3"></span></div>
+      <div><b id="fact-from"></b><span data-i18n="hero.f4"></span></div>
+      <div><b id="fact-hours"></b><span data-i18n="hero.f5"></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="studios">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="studios.eyebrow"></div>
+    <h2 class="sec-title" data-i18n="studios.title"></h2>
+    <p class="sec-lead" data-i18n="studios.lead"></p>
+    <div class="studios" id="studio-cards"></div>
+  </div>
+</section>
+
+<section id="classrooms">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="class.eyebrow"></div>
+    <h2 class="sec-title" data-i18n="class.title"></h2>
+    <p class="sec-lead" data-i18n="class.lead"></p>
+    <div class="studios" id="class-cards"></div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="svc.eyebrow"></div>
+    <h2 class="sec-title" data-i18n="svc.title"></h2>
+    <p class="sec-lead" data-i18n="svc.lead"></p>
+    <div class="services" id="svc-cards"></div>
+  </div>
+</section>
+
+<section id="book">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="book.eyebrow"></div>
+    <h2 class="sec-title" data-i18n="book.title"></h2>
+    <!-- Offer: free scout visit before booking, 5% off the booking afterwards (applied by staff via LINE). -->
+    <aside class="scout">
+      <div>
+        <div class="scout-tag" data-i18n="scout.tag"></div>
+        <h3 data-i18n="scout.title"></h3>
+        <p data-i18n="scout.body"></p>
+      </div>
+      <a class="btn btn-white" href="#visit" data-i18n="scout.cta"></a>
+    </aside>
+    <div class="booker">
+      <div class="panel" id="picker">
+        <div class="step">
+          <h3><i>1</i><span data-i18n="book.s1"></span></h3>
+          <div class="pills" id="studio-pills"></div>
+        </div>
+        <div class="step">
+          <h3><i>2</i><span data-i18n="book.s2"></span></h3>
+          <div class="days-head">
+            <span id="month-label"></span>
+            <div class="arrows">
+              <button class="icon-btn" type="button" id="days-prev" aria-label="Previous week">←</button>
+              <button class="icon-btn" type="button" id="days-next" aria-label="Next week">→</button>
+            </div>
+          </div>
+          <div class="days" id="days"></div>
+        </div>
+        <div class="step">
+          <h3><i>3</i><span data-i18n="book.s3"></span></h3>
+          <div class="slots" id="slots"></div>
+          <p class="hint" id="slot-hint"></p>
+        </div>
+      </div>
+
+      <form class="panel summary" id="checkout" novalidate>
+        <h3 data-i18n="book.summary"></h3>
+        <div class="studio sum-pic" id="sum-pic"></div>
+        <div class="sum-row"><span data-i18n="book.studio"></span><span id="sum-studio">—</span></div>
+        <div class="sum-row"><span data-i18n="book.date"></span><span id="sum-date">—</span></div>
+        <div class="sum-row"><span data-i18n="book.time"></span><span id="sum-time">—</span></div>
+        <fieldset class="addons" id="addons"></fieldset>
+        <div id="sum-addons"></div>
+        <p class="bts-note" data-i18n="addon.btsAlways"></p>
+        <div class="sum-total"><span id="sum-calc"></span><b id="sum-total">฿0</b></div>
+        <div id="sum-deposit"></div>
+        <label class="field"><span data-i18n="form.name"></span><input name="name" autocomplete="name" required maxlength="100"></label>
+        <label class="field"><span data-i18n="form.email"></span><input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label class="field"><span data-i18n="form.phone"></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30"></label>
+        <label class="field"><span data-i18n="form.note"></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+        <label class="check terms" id="terms-row"><input type="checkbox" name="agree" required><span><small data-i18n="form.agree"></small></span></label>
+        <button class="btn btn-red" id="pay-btn" type="submit" disabled></button>
+        <!-- Trust badge. Only claims we know: Beam hosts the payment page, card details never reach Yaru.
+             Add "PCI DSS" / "Bank of Thailand licensed" here only after Beam confirms them in writing. -->
+        <div class="secure">
+          <p class="secure-head"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Zm3 4a1.5 1.5 0 0 1 .75 2.8V19h-1.5v-2.2A1.5 1.5 0 0 1 12 14Z"/></svg><b data-i18n="pay.secure"></b><span class="beam">Powered by <b>Beam</b></span></p>
+          <p class="secure-note" data-i18n="pay.secureNote"></p>
+          <ul class="methods"><li>PromptPay</li><li data-i18n="pay.banking"></li><li>VISA</li><li>Mastercard</li><li>Amex</li><li>Alipay</li><li>TrueMoney</li><li>LINE Pay</li><li>WeChat Pay</li><li>ShopeePay</li></ul>
+          <!-- Card / e-wallet service charges, as given by Yaru (Dec 2026). Beam adds them on its checkout page (it knows the card type); our prices exclude them. -->
+          <div class="fees">
+            <p class="fees-head" data-i18n="fee.title"></p>
+            <p class="fees-note" data-i18n="fee.note"></p>
+            <ul>
+              <li><span data-i18n="fee.card"></span><b>1.8%</b></li>
+              <li><span data-i18n="fee.premium"></span><b>2.75%</b></li>
+              <li><span data-i18n="fee.foreign"></span><b>3.25%</b></li>
+              <li><span data-i18n="fee.amex"></span><b>3.5%</b></li>
+              <li><span data-i18n="fee.wallet"></span><b>2.2%</b></li>
+            </ul>
+          </div>
+        </div>
+        <p class="err" id="form-err" role="alert"></p>
+        <p class="fine" data-i18n="form.fine"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="how.eyebrow"></div>
+    <h2 class="sec-title" data-i18n="how.title"></h2>
+    <div class="steps">
+      <div><b>01</b><h3 data-i18n="how.1t"></h3><p data-i18n="how.1p"></p></div>
+      <div><b>02</b><h3 data-i18n="how.2t"></h3><p data-i18n="how.2p"></p></div>
+      <div><b>03</b><h3 data-i18n="how.3t"></h3><p data-i18n="how.3p"></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="visit" id="visit">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="visit.eyebrow"></div>
+    <h2 class="sec-title" data-i18n="visit.title"></h2>
+    <div class="grid2">
+      <p data-i18n="visit.address"></p>
+      <p data-i18n="visit.hours"></p>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="faq.eyebrow"></div>
+    <h2 class="sec-title" data-i18n="faq.title"></h2>
+    <div class="faq" id="faq-list"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year"></span> Yaru · studios.yaru.ai</span>
+    <img src="/assets/Yaru_Red_Logo_Transparent.svg" alt="Yaru">
+  </div>
+</footer>
+
+<script src="/i18n.js"></script>
+<script>
+  // Hero video: 720p on small screens, none when the visitor prefers reduced motion (poster only).
+  (() => {
+    const v = document.getElementById("hero-video");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Start the video only after the page (text, first photos) has finished loading.
+    const go = () => { v.src = innerWidth > 900 ? "/media/hero-1080.mp4" : "/media/hero-540.mp4"; v.play().catch(() => {}); };
+    document.readyState === "complete" ? go() : addEventListener("load", go, { once: true });
+  })();
+</script>
+<script src="/app.js"></script>
+</body>
+</html>

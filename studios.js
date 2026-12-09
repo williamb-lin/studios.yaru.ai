@@ -103,7 +103,7 @@ module.exports = {
         en: "A lounge set with armchairs and an RGB backlit wall. Made for relaxed conversations.",
         th: "เซ็ตเลานจ์ อาร์มแชร์ กับผนังไฟ RGB เปลี่ยนสีได้ เหมาะกับบทสนทนาสบาย ๆ",
       },
-      capacity: 6, onCamera: 3, // UNCONFIRMED: 3 on camera in the 2-armchair lounge
+      capacity: 6, onCamera: 3,
       rate: 2500,
       minHours: 2,
       photo: "/media/s2-4.webp",

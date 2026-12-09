@@ -24,7 +24,7 @@ header .clock { margin-left: auto; font-size: 26px; font-variant-numeric: tabula
 .lang { display: flex; background: rgba(255,255,255,.18); border-radius: 999px; padding: 3px; }
 .lang button { padding: 6px 14px; border-radius: 999px; font-size: 16px; color: #fff; }
 .lang button[aria-pressed="true"] { background: #fff; color: var(--red); }
-main { flex: 1; overflow: auto; padding: 18px 24px 140px; }
+main { flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 18px 24px 140px; }
 .label { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin: 14px 0 8px; }
 .chips { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .chip { flex: none; border: 2px solid var(--line); border-radius: 14px; padding: 10px 16px; text-align: left; min-width: 130px; }
@@ -47,11 +47,11 @@ html[lang="th"] .title { font-family: "Sukhumvit Set", sans-serif; text-transfor
 .rcard .rs.use { background: #fdeef0; color: var(--red); }
 .rcard .rs.closed { background: var(--soft); color: #8a8077; }
 .sec2 { font-size: 22px; font-weight: 700; margin: 30px 0 14px; }
-.hero-card { display: grid; grid-template-columns: 1.35fr 1fr; border: 3px solid var(--red); border-radius: 24px; overflow: hidden; text-align: left; width: 100%; background: #fff; }
-.hero-card img { width: 100%; height: 100%; min-height: 300px; max-height: 380px; object-fit: cover; display: block; }
-.hero-card .hb { padding: 24px 26px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.hero-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); border: 3px solid var(--red); border-radius: 24px; overflow: hidden; text-align: left; width: 100%; max-width: 100%; box-sizing: border-box; background: #fff; padding: 0; }
+.hero-card img { width: 100%; height: clamp(240px, 42vh, 360px); object-fit: cover; object-position: center; display: block; }
+.hero-card .hb { min-width: 0; padding: 22px 24px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
 .hero-card .hk { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--red); font-weight: 700; }
-.hero-card .hn { font: 800 34px/1.1 "PP Valve", "Sukhumvit Set", sans-serif; text-transform: lowercase; }
+.hero-card .hn { overflow-wrap: anywhere; font: 800 clamp(24px, 3vw, 32px)/1.1 "PP Valve", "Sukhumvit Set", sans-serif; text-transform: lowercase; }
 html[lang="th"] .hero-card .hn { font-family: "Sukhumvit Set", sans-serif; text-transform: none; }
 .hero-card .hm { font-size: 18px; opacity: .75; }
 .hero-card .rs { align-self: flex-start; font-size: 17px; font-weight: 700; border-radius: 999px; padding: 6px 14px; background: #e6f4ec; color: var(--ok); margin-top: 6px; }

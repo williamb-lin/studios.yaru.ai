@@ -105,7 +105,7 @@ module.exports = {
       },
       capacity: 6, onCamera: 3,
       rate: 2500,
-      minHours: 2,
+      minHours: 1,
       photo: "/media/s2-4.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s2-new1.webp", "/media/s2-new2.webp", "/media/s2-new3.webp", "/media/s2-4.webp", "/media/s2-8.webp", "/media/s2-6.webp", "/media/studio-cozy.webp"],

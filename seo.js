@@ -18,12 +18,12 @@ const thb = (n) => "฿" + Number(n).toLocaleString("en-US");
 const META = {
   th: {
     title: "เช่าสตูดิโอพอดแคสต์ รายชั่วโมง กรุงเทพฯ | Yaru Studio",
-    description: (from, c) => `เช่าสตูดิโอพอดแคสต์และคอนเทนต์ 4 ห้อง ถนนพระราม 4 ใกล้ One Bangkok ไมค์ กล้อง ไฟ พร้อมใช้ เริ่ม ${from}/ชม. เปิดทุกวัน ${hhmm(c.openHour)}–${hhmm(c.closeHour)} จองและจ่ายออนไลน์ได้ทันที`,
+    description: (from, c) => `เช่าสตูดิโอพอดแคสต์และคอนเทนต์ 4 ห้อง ถนนพระราม 4 ใกล้ One Bangkok เช่ารายชั่วโมง เริ่ม ${from}/ชม. นำอุปกรณ์มาเองหรือเช่าเพิ่มได้ เปิดทุกวัน ${hhmm(c.openHour)}–${hhmm(c.closeHour)} จองและจ่ายออนไลน์ได้ทันที`,
     locale: "th_TH",
   },
   en: {
     title: "Podcast & Content Studio Hire by the Hour, Bangkok | Yaru Studio",
-    description: (from, c) => `Hire one of 4 podcast and content studios on Rama 4 Road near One Bangkok. Mics, cameras and lights ready to go. From ${from}/hr, open daily ${hhmm(c.openHour)}–${hhmm(c.closeHour)}. Book and pay online.`,
+    description: (from, c) => `Hire one of 4 podcast and content studios by the hour on Rama 4 Road near One Bangkok. Bring your own kit or rent ours. From ${from}/hr, open daily ${hhmm(c.openHour)}–${hhmm(c.closeHour)}. Book and pay online.`,
     locale: "en_US",
   },
 };

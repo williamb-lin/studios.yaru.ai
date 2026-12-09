@@ -30,14 +30,14 @@ module.exports = {
       name: { en: "Teleprompter", th: "เทเลพรอมป์เตอร์" },
       note: { en: "Read your script on camera. Send it to us before the day.", th: "จอบอกบทหน้ากล้อง ส่งสคริปต์มาก่อนวันอัด" } },
     { id: "camera", section: "kit", price: 500, unit: "hour", studiosOnly: true, // JFC ฿500/hr
-      name: { en: "Extra camera", th: "กล้องเพิ่ม" },
-      note: { en: "One more angle on top of the room's cameras.", th: "เพิ่มอีก 1 มุมกล้องจากที่มีในห้อง" } },
-    { id: "mic", section: "kit", price: 300, unit: "hour", qty: [1, 2], studiosOnly: true, // JFC ฿300/hr
-      name: { en: "Extra microphone", th: "ไมค์เพิ่ม" },
-      note: { en: "For a 3rd or 4th voice. Price is per mic.", th: "สำหรับคนที่ 3 หรือ 4 ราคาต่อไมค์" } },
+      name: { en: "Camera", th: "กล้อง" },
+      note: { en: "One camera, set up in your room before you arrive.", th: "กล้อง 1 ตัว ติดตั้งไว้ในห้องก่อนคุณมาถึง" } },
+    { id: "mic", section: "kit", price: 300, unit: "hour", qty: [1, 2, 3, 4], studiosOnly: true, // JFC ฿300/hr
+      name: { en: "Microphone", th: "ไมค์" },
+      note: { en: "One mic per voice. Price is per mic.", th: "ไมค์ 1 ตัวต่อ 1 คน ราคาต่อไมค์" } },
     { id: "switching", section: "kit", price: 1500, unit: "booking", studiosOnly: true, // JFC ฿1,500; BPS/Unlimited live-mix tiers ฿6,900–7,990/hr
       name: { en: "Live switching", th: "สลับกล้องสด (Live switching)" },
-      note: { en: "We cut between cameras while you record, so you leave with a finished mix.", th: "ตัดสลับกล้องระหว่างอัด กลับไปพร้อมไฟล์มิกซ์จบในวัน" } },
+      note: { en: "We cut between cameras while you record, so you leave with a finished mix. Needs at least 2 cameras (yours or ours).", th: "ตัดสลับกล้องระหว่างอัด กลับไปพร้อมไฟล์มิกซ์จบในวัน ต้องมีกล้องอย่างน้อย 2 ตัว (ของคุณหรือเช่าจากเรา)" } },
     { id: "edit", section: "post", group: "edit", price: 5000, unit: "booking", studiosOnly: true, // Unlimited ฿5,000 incl. teaser, JFC from ฿5,000
       name: { en: "Full episode edit", th: "ตัดต่อเต็มตอน" },
       note: { en: "Edited and ready to post, with a short intro teaser. 3–5 working days.", th: "ตัดต่อพร้อมลง พร้อมทีเซอร์เปิดตอน ส่งงานใน 3–5 วันทำการ" } },
@@ -57,22 +57,15 @@ module.exports = {
       id: "s1", // floor plan: Podcast Room A (front left, by the entrance). See docs/floor-plan-podcast-rooms.jpg
       name: { en: "studio 1 · Silviu Technology", th: "สตูดิโอ 1 · Silviu Technology" },
       summary: {
-        en: "A video podcast set with a teleprompter and live switching. Built for two on camera, plus an operator.",
-        th: "เซ็ตวิดีโอพอดแคสต์พร้อมเทเลพรอมป์เตอร์และสลับกล้องสด สำหรับ 2 คนหน้ากล้อง และคนคุมอีก 1 คน",
+        en: "A video podcast room for two on camera, plus an operator.",
+        th: "ห้องวิดีโอพอดแคสต์ สำหรับ 2 คนหน้ากล้อง และคนคุมอีก 1 คน",
       },
       capacity: 3,
-      included: ["teleprompter", "switching"], // this set already has a teleprompter and a live switcher
       rate: 2900, // THB per hour. Highest of the four: best kit (cinema camera, teleprompter, RØDECaster Video)
       minHours: 1,
       photo: "/media/s1-glasses-d.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s1-new1.webp", "/media/s1-new2.webp", "/media/s1-new3.webp", "/media/s1-new4.webp", "/media/s1-new5.webp", "/media/s1-glasses-d.webp", "/media/studio-podcast.webp", "/media/s1-wide-a.webp"],
-      features: [
-        { en: "Sony cinema camera + teleprompter", th: "กล้อง Sony ซีเนม่า + เทเลพรอมป์เตอร์" },
-        { en: "2 × Shure mics on boom arms", th: "ไมค์ Shure 2 ตัวบนแขนบูม" },
-        { en: "RØDECaster Video + Mac mini", th: "RØDECaster Video + Mac mini" },
-        { en: "Softboxes, ring light, RGB wall", th: "ซอฟต์บ็อกซ์ ริงไลต์ ผนังไฟ RGB" },
-      ],
     },
     {
       id: "s2", // floor plan: Podcast Room C (back right). See docs/floor-plan-podcast-rooms.jpg
@@ -87,12 +80,6 @@ module.exports = {
       photo: "/media/s2-4.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s2-new1.webp", "/media/s2-new2.webp", "/media/s2-new3.webp", "/media/s2-4.webp", "/media/s2-8.webp", "/media/s2-6.webp", "/media/studio-cozy.webp"],
-      features: [
-        { en: "2 × Shure MV7+ mics", th: "ไมค์ Shure MV7+ 2 ตัว" },
-        { en: "Two lounge armchairs", th: "อาร์มแชร์ 2 ตัว" },
-        { en: "RGB backlit wall + TV", th: "ผนังไฟ RGB เปลี่ยนสีได้ พร้อมจอทีวี" },
-        { en: "Warm wall lamps", th: "โคมไฟผนังโทนอุ่น" },
-      ],
     },
     {
       id: "s3", // floor plan: Podcast Room D (back left). See docs/floor-plan-podcast-rooms.jpg
@@ -107,19 +94,13 @@ module.exports = {
       photo: "/media/s3-room.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s3-room.webp", "/media/s3-mics.webp", "/media/studio-demo.webp", "/media/s3-4.webp"],
-      features: [
-        { en: "RØDE Wireless PRO lav mics", th: "ไมค์หนีบ RØDE Wireless PRO" },
-        { en: "Wall TV for screen share", th: "จอทีวีติดผนังสำหรับแชร์จอ" },
-        { en: "Electric Sit Stand Desk", th: "โต๊ะปรับระดับไฟฟ้า นั่งหรือยืนได้" },
-        { en: "RGB backlit wall", th: "ผนังไฟ RGB เปลี่ยนสีได้" },
-      ],
     },
     {
       id: "s4", // floor plan: Podcast Room B (front right). See docs/floor-plan-podcast-rooms.jpg
       name: { en: "studio 4 · CatGPT", th: "สตูดิโอ 4 · CatGPT" },
       summary: {
-        en: "A compact podcast set with an operator desk. Two cameras, two mics and a mixer, ready to roll.",
-        th: "เซ็ตพอดแคสต์กะทัดรัดพร้อมโต๊ะคนคุม กล้อง 2 ตัว ไมค์ 2 ตัว และมิกเซอร์ พร้อมอัด",
+        en: "A compact podcast room with an operator desk. Room for two hosts and an operator.",
+        th: "ห้องพอดแคสต์กะทัดรัดพร้อมโต๊ะคนคุม สำหรับ 2 คนพูด และคนคุมอีก 1 คน",
       },
       capacity: 3,
       rate: 1800,
@@ -127,12 +108,6 @@ module.exports = {
       photo: "/media/studio-podcast-4.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s4-new1.webp", "/media/s4-new2.webp", "/media/s4-new3.webp", "/media/s4-new4.webp", "/media/s4-new5.webp", "/media/s4-new6.webp", "/media/studio-podcast-4.webp"],
-      features: [
-        { en: "2 × DJI Osmo Pocket 3", th: "กล้อง DJI Osmo Pocket 3 2 ตัว" },
-        { en: "2 × Shure MV7+ mics + mixer", th: "ไมค์ Shure MV7+ 2 ตัว + มิกเซอร์" },
-        { en: "Mac mini, monitor, AKG headphones", th: "Mac mini จอ และหูฟัง AKG" },
-        { en: "Lantern key light + 2 RGB lights", th: "ไฟโคมลาเทิร์น + ไฟ RGB 2 ดวง" },
-      ],
     },
   ],
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
@@ -32,8 +32,34 @@ main { flex: 1; overflow: auto; padding: 18px 24px 140px; }
 .chip[aria-pressed="true"] { border-color: var(--red); background: #fdeef0; }
 .chip.room { display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; }
 .chip.room img { width: 72px; height: 54px; object-fit: cover; border-radius: 9px; flex: none; }
-.pic { width: 100%; height: 190px; object-fit: cover; border-radius: 16px; display: block; margin: 0 0 14px; }
+.pic { width: 100%; height: 150px; object-fit: cover; border-radius: 16px; display: block; margin: 0 0 14px; }
 .pic-sm { height: 120px; }
+.view[hidden], .bar[hidden] { display: none !important; }
+.title { font: 800 34px/1.1 "PP Valve", "Sukhumvit Set", sans-serif; margin: 4px 0 16px; text-transform: lowercase; }
+html[lang="th"] .title { font-family: "Sukhumvit Set", sans-serif; text-transform: none; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.rcard { border: 2px solid var(--line); border-radius: 20px; overflow: hidden; text-align: left; display: flex; flex-direction: column; background: #fff; }
+.rcard img { width: 100%; height: 210px; object-fit: cover; display: block; background: var(--soft); }
+.rcard .rb { padding: 12px 16px 16px; }
+.rcard .rn { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.rcard .rm { font-size: 16px; opacity: .7; margin-top: 2px; }
+.rcard .rs { display: inline-block; margin-top: 10px; font-size: 15px; font-weight: 700; border-radius: 999px; padding: 4px 12px; background: #e6f4ec; color: var(--ok); }
+.rcard .rs.use { background: #fdeef0; color: var(--red); }
+.rcard .rs.closed { background: var(--soft); color: #8a8077; }
+.book-head { display: flex; align-items: center; gap: 16px; }
+.book-head img { width: 150px; height: 100px; object-fit: cover; border-radius: 14px; flex: none; }
+.book-head .bn { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.book-head .bm { font-size: 16px; opacity: .7; }
+.back { border: 2px solid var(--line); border-radius: 999px; padding: 10px 18px; font-size: 18px; flex: none; }
+.card.wide { width: min(940px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; padding: 24px; }
+.card.wide .pic { height: 200px; margin-bottom: 12px; }
+.card.wide h2 { font-size: 28px; }
+.card.wide p { font-size: 16px; margin: 4px 0 8px; }
+.card.wide .timer { font-size: 18px; font-weight: 700; opacity: 1; margin: 8px 0 14px; }
+.card.wide .btn { width: 100%; padding: 12px; font-size: 18px; }
+.qr-right { text-align: center; }
+.qr-right .qr { width: min(380px, 42vw, 62vh); margin: 0; background: #fff; padding: 6px; }
+.qr-amt { font-size: 22px !important; font-weight: 700; opacity: 1 !important; margin-top: 8px !important; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .slot { border: 2px solid var(--line); border-radius: 14px; padding: 16px 10px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; }
 .slot small { display: block; font-size: 14px; opacity: .7; }
@@ -78,15 +104,17 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   <div class="clock mono" id="clock"></div>
 </header>
 <main>
-  <div class="label" data-t="room"></div>
-  <div class="chips" id="rooms"></div>
+  <section class="view" id="v-rooms"><h1 class="title" data-t="chooseRoom"></h1><div class="rooms" id="rooms"></div></section>
+  <section class="view" id="v-book" hidden>
+  <div class="book-head" id="book-head"></div>
   <div class="label" data-t="day"></div>
   <div class="chips" id="days"></div>
   <div class="label" data-t="time"></div>
   <div class="grid" id="slots"></div>
   <p class="hint" id="hint"></p>
+  </section>
 </main>
-<div class="bar">
+<div class="bar" id="bar" hidden>
   <div class="sum"><b id="sum-main"></b><span id="sum-sub"></span></div>
   <button class="btn btn-line" type="button" id="staff-btn" data-t="staffBtn"></button>
   <button class="btn btn-red" type="button" id="pay-btn" data-t="payBtn"></button>
@@ -105,12 +133,14 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   </form>
 </div></div>
 
-<div class="modal" id="m-qr"><div class="card big">
-  <img class="pic pic-sm" data-pic alt="">
-  <h2 data-t="scanTitle"></h2><p id="qr-what"></p>
-  <div class="qr" id="qr"></div>
-  <p id="qr-timer" class="mono"></p>
-  <div class="row"><button class="btn btn-line" type="button" id="qr-cancel" data-t="cancel"></button></div>
+<div class="modal" id="m-qr"><div class="card wide">
+  <div class="qr-left">
+    <img class="pic" data-pic alt="">
+    <h2 data-t="scanTitle"></h2><p id="qr-what"></p>
+    <p id="qr-timer" class="mono timer"></p>
+    <button class="btn btn-line" type="button" id="qr-cancel" data-t="cancel"></button>
+  </div>
+  <div class="qr-right"><div class="qr" id="qr"></div><p class="qr-amt" id="qr-amt"></p></div>
 </div></div>
 
 <div class="modal" id="m-staff"><div class="card">
@@ -134,26 +164,26 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
 <script>
 (() => {
   const T = {
-    th: { room: "ห้อง", day: "วัน", time: "เวลา (แตะเวลาเริ่ม แล้วแตะเวลาสุดท้าย)", staffBtn: "พนักงาน (ฟรี)", payBtn: "จองและจ่าย",
+    th: { chooseRoom: "เลือกห้อง", allRooms: "← ทุกห้อง", freeNow: "ว่างตอนนี้", inUse: "ใช้งานอยู่ถึง {t}", closed: "ปิดแล้ว", people: "สูงสุด {n} คน", room: "ห้อง", day: "วัน", time: "เวลา (แตะเวลาเริ่ม แล้วแตะเวลาสุดท้าย)", staffBtn: "พนักงาน (ฟรี)", payBtn: "จองและจ่าย",
       pick: "เลือกเวลา", free: "ว่าง", busy: "ไม่ว่าง", now: "ตอนนี้", past: "ผ่านไปแล้ว", today: "วันนี้", tomorrow: "พรุ่งนี้",
       min: "จองขั้นต่ำ {n} ชม.", max: "จองได้สูงสุด {n} ชม.", blocked: "มีช่วงเวลาที่ไม่ว่างอยู่ระหว่างนั้น", hours: "{h} ชม.",
       total: "รวม {t} · มัดจำ {d}", payTitle: "จองและจ่ายมัดจำ", name: "ชื่อ", phone: "เบอร์โทร", email: "อีเมล (รับใบยืนยัน)",
       agree: "ฉันยอมรับว่ามัดจำ 50% ไม่สามารถคืนเงินได้ ส่วนที่เหลือจ่ายที่สตูดิโอ", back: "ย้อนกลับ", showQr: "แสดง QR จ่ายเงิน",
-      scanTitle: "สแกนเพื่อจ่ายมัดจำ", scanWhat: "สแกนด้วยมือถือ จ่ายมัดจำ {d} ผ่าน Beam (พร้อมเพย์ โมบายแบงกิ้ง บัตร)", hold: "ล็อกเวลาไว้ให้อีก {m}",
+      scanTitle: "สแกนเพื่อจ่ายมัดจำ", scanWhat: "สแกนด้วยกล้องมือถือ จ่ายผ่าน Beam (พร้อมเพย์ โมบายแบงกิ้ง บัตร)", depAmt: "มัดจำ {d}", hold: "ล็อกเวลาไว้ให้อีก {m}",
       cancel: "ยกเลิก", staffTitle: "จองสำหรับพนักงาน", yourName: "ชื่อของคุณ", pin: "รหัส PIN 4 หลัก", needName: "ใส่ชื่อก่อน แล้วพิมพ์รหัสอีกครั้ง", bookFree: "จองฟรี",
       doneTitle: "จองเรียบร้อย", ok: "ตกลง", noStaff: "ยังไม่ได้ตั้งรหัสพนักงาน", errContact: "กรอกชื่อ เบอร์โทร และอีเมลให้ครบ",
       errTaken: "ช่วงเวลานี้เพิ่งถูกจองไป ลองเลือกใหม่", errPin: "รหัส PIN ไม่ถูกต้อง", errGeneric: "เกิดข้อผิดพลาด ลองอีกครั้ง", expired: "หมดเวลาจ่ายเงิน เวลาถูกปล่อยแล้ว" },
-    en: { room: "Room", day: "Day", time: "Time (tap the start hour, then the last hour)", staffBtn: "Staff (free)", payBtn: "Book & pay",
+    en: { chooseRoom: "choose a room", allRooms: "← All rooms", freeNow: "Free now", inUse: "In use until {t}", closed: "Closed now", people: "Up to {n} people", room: "Room", day: "Day", time: "Time (tap the start hour, then the last hour)", staffBtn: "Staff (free)", payBtn: "Book & pay",
       pick: "Pick a time", free: "Free", busy: "Booked", now: "Now", past: "Past", today: "Today", tomorrow: "Tomorrow",
       min: "{n} hr minimum", max: "Up to {n} hours", blocked: "Some hours in between are booked", hours: "{h} hr",
       total: "Total {t} · deposit {d}", payTitle: "Book & pay the deposit", name: "Name", phone: "Phone", email: "Email (for your confirmation)",
       agree: "I accept that the 50% deposit is non-refundable. The balance is paid at the studio.", back: "Back", showQr: "Show payment QR",
-      scanTitle: "Scan to pay the deposit", scanWhat: "Scan with your phone and pay the {d} deposit on Beam (PromptPay, mobile banking, card)", hold: "Held for you for {m}",
+      scanTitle: "Scan to pay the deposit", scanWhat: "Scan with your phone camera and pay on Beam (PromptPay, mobile banking, card)", depAmt: "Deposit {d}", hold: "Held for you for {m}",
       cancel: "Cancel", staffTitle: "Staff booking", yourName: "Your name", pin: "4-digit PIN", needName: "Add your name first, then type the PIN again", bookFree: "Book free",
       doneTitle: "You're booked", ok: "OK", noStaff: "Staff PIN isn't set up yet", errContact: "Please fill in name, phone and email",
       errTaken: "Those hours were just taken. Pick again.", errPin: "Wrong PIN", errGeneric: "Something went wrong. Try again.", expired: "Payment time ran out. The hours were released." },
   };
-  const st = { lang: localStorage.getItem("ys-tablet-lang") || "th", cfg: null, room: localStorage.getItem("ys-tablet-room"), day: 0, avail: null, start: null, end: null, hint: "", staffOn: false, poll: null };
+  const st = { lang: localStorage.getItem("ys-tablet-lang") || "en", view: "rooms", today: null, cfg: null, room: null, day: 0, avail: null, start: null, end: null, hint: "", staffOn: false, poll: null };
   const $ = (s) => document.querySelector(s);
   const t = (k, v = {}) => String(T[st.lang][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -182,7 +212,15 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
     document.querySelectorAll("[data-t]").forEach((n) => (n.textContent = t(n.dataset.t)));
     document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === st.lang)));
     if (!st.cfg) return;
-    $("#rooms").innerHTML = rooms().map((r) => `<button class="chip room" type="button" data-room="${r.id}" aria-pressed="${r.id === room().id}">${photo(r) ? `<img src="${esc(photo(r))}" alt="" loading="lazy">` : ""}<span>${esc(r.name[st.lang])}<small>${thb(on(r.rate, date()))} / ${st.lang === "th" ? "ชม." : "hr"}</small></span></button>`).join("");
+    const perHr = st.lang === "th" ? "ชม." : "hr";
+    $("#v-rooms").hidden = st.view !== "rooms"; $("#v-book").hidden = st.view !== "book"; $("#bar").hidden = st.view !== "book";
+    // Room picker: big photo cards with a live "free now / in use" status.
+    $("#rooms").innerHTML = rooms().map((r) => { const s = status(r);
+      return `<button class="rcard" type="button" data-room="${r.id}">${photo(r) ? `<img src="${esc(photo(r))}" alt="">` : ""}<div class="rb"><div class="rn">${esc(r.name[st.lang])}</div>
+        <div class="rm">${thb(on(r.rate, today()))} / ${perHr} · ${t("people", { n: r.capacity })}</div><span class="rs ${s.cls}">${s.text}</span></div></button>`; }).join("");
+    const rr = room();
+    $("#book-head").innerHTML = `<button class="back" type="button" data-back>${t("allRooms")}</button>${photo(rr) ? `<img src="${esc(photo(rr))}" alt="">` : ""}
+      <div><div class="bn">${esc(rr.name[st.lang])}</div><div class="bm">${thb(on(rr.rate, date()))} / ${perHr} · ${t("people", { n: rr.capacity })}</div></div>`;
     $("#days").innerHTML = Array.from({ length: 7 }, (_, i) => { const d = addDays(today(), i);
       return `<button class="chip" type="button" data-day="${i}" aria-pressed="${i === st.day}">${i === 0 ? t("today") : i === 1 ? t("tomorrow") : fmtDay(d)}<small>${i < 2 ? fmtDay(d) : ""}</small></button>`; }).join("");
     const a = st.avail, nowH = bkkNow().getUTCHours();
@@ -205,6 +243,15 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
     $("#staff-btn").disabled = !h;
   }
 
+  // Right-now status of a room from today's bookings.
+  function status(r) {
+    const nowH = bkkNow().getUTCHours(), a = st.today;
+    if (nowH < st.cfg.openHour || nowH >= st.cfg.closeHour) return { cls: "closed", text: t("closed") };
+    const taken = (a && a.taken[r.id]) || [];
+    if (!taken.includes(nowH)) return { cls: "", text: t("freeNow") };
+    let end = nowH; while (taken.includes(end + 1)) end++;
+    return { cls: "use", text: t("inUse", { t: hhmm(end + 1) }) };
+  }
   const free = (h) => st.avail && !st.avail.past.includes(h) && !(st.avail.taken[room().id] || []).includes(h);
   function pickHour(h) {
     const r = room(); st.hint = "";
@@ -222,18 +269,21 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
 
   async function load() {
     try { const r = await fetch(`/api/availability?date=${date()}&kiosk=1`); st.avail = await r.json(); } catch { st.avail = null; }
+    if (st.day === 0) st.today = st.avail;
+    else try { st.today = await (await fetch(`/api/availability?date=${today()}&kiosk=1`)).json(); } catch {}
     if (st.start != null) for (let x = st.start; x <= st.end; x++) if (!free(x)) { st.start = st.end = null; break; }
     render();
   }
   const clear = () => { st.start = st.end = null; st.hint = ""; };
   const open = (id) => { setPics(); document.querySelectorAll(".modal").forEach((m) => m.classList.remove("open")); if (id) $(id).classList.add("open"); };
   const resetForms = () => { $("#f-pay").reset(); $("#f-staff").reset(); $("#pay-err").textContent = $("#staff-err").textContent = ""; };
-  function done(msg) { clearInterval(st.poll); st.poll = null; resetForms(); clear(); $("#done-what").textContent = msg; open("#m-done"); load(); setTimeout(() => { if ($("#m-done").classList.contains("open")) open(null); }, 15000); }
+  function done(msg) { clearInterval(st.poll); st.poll = null; resetForms(); clear(); st.view = "rooms"; st.day = 0; $("#done-what").textContent = msg; open("#m-done"); load(); setTimeout(() => { if ($("#m-done").classList.contains("open")) open(null); }, 15000); }
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.lang) { st.lang = b.dataset.lang; localStorage.setItem("ys-tablet-lang", st.lang); render(); }
-    else if (b.dataset.room) { st.room = b.dataset.room; localStorage.setItem("ys-tablet-room", st.room); clear(); render(); }
+    else if (b.dataset.room) { st.room = b.dataset.room; st.view = "book"; st.day = 0; clear(); render(); load(); $("main").scrollTop = 0; }
+    else if (b.hasAttribute("data-back")) { st.view = "rooms"; st.day = 0; clear(); render(); load(); $("main").scrollTop = 0; }
     else if (b.dataset.day) { st.day = Number(b.dataset.day); clear(); st.avail = null; render(); load(); }
     else if (b.dataset.hour) pickHour(Number(b.dataset.hour));
     else if (b.hasAttribute("data-close")) { open(null); resetForms(); }
@@ -256,7 +306,8 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
       const total = price(room(), date(), hours()), dep = depRate() < 1 ? Math.ceil(total * depRate()) : total;
       const what = when();
       $("#qr").innerHTML = qrSvg(data.url);
-      $("#qr-what").textContent = `${what} · ${t("scanWhat", { d: thb(dep) })}`;
+      $("#qr-what").textContent = `${what} · ${t("scanWhat")}`;
+      $("#qr-amt").textContent = t("depAmt", { d: thb(dep) });
       open("#m-qr");
       const until = Date.now() + st.cfg.holdMinutes * 60e3;
       clearInterval(st.poll);
@@ -299,7 +350,7 @@ html[lang="th"] .card h2 { font-family: "Sukhumvit Set", sans-serif; text-transf
   setInterval(() => { $("#clock").textContent = bkkNow().toISOString().slice(11, 16); }, 1000);
   setInterval(() => {
     const busyModal = document.querySelector(".modal.open");
-    if (!busyModal && Date.now() - idle > 120e3 && (st.day || st.start != null)) { st.day = 0; clear(); }
+    if (!busyModal && Date.now() - idle > 120e3 && (st.view !== "rooms" || st.day || st.start != null)) { st.view = "rooms"; st.day = 0; clear(); }
     if (!busyModal || $("#m-done").classList.contains("open")) load();
   }, 60e3);
 

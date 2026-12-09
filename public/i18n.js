@@ -115,7 +115,7 @@ window.getLang = function () {
   const q = new URLSearchParams(location.search).get("lang");
   if (q === "th" || q === "en") { window.saveLang(q); return q; }
   try { const s = localStorage.getItem("ys-lang"); if (s === "th" || s === "en") return s; } catch {}
-  return "th";
+  return "en"; // English first; Thai via the toggle or ?lang=th
 };
 window.saveLang = function (l) { try { localStorage.setItem("ys-lang", l); } catch {} };
 window.fmt = (s, vars) => String(s).replace(/\{(\w+)\}/g, (_, k) => (vars && k in vars ? vars[k] : ""));

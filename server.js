@@ -831,7 +831,7 @@ async function main() {
   app.get("/booking", (_req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(PUBLIC_DIR, "booking.html")));
   app.use(express.static(PUBLIC_DIR, { index: false, setHeaders(res, file) { if (file.endsWith(".html")) res.set("Cache-Control", "no-cache"); } }));
   // Unknown paths: real 404 (no duplicate copies of the home page in Google), but still show the site.
-  app.get("*", (req, res) => res.status(404).set("X-Robots-Tag", "noindex").type("html").send(seo.renderHome(req.query.lang === "en" ? "en" : "th", false)));
+  app.get("*", (req, res) => res.status(404).set("X-Robots-Tag", "noindex").type("html").send(seo.renderHome(req.query.lang === "th" ? "th" : "en", false)));
 
   setInterval(() => store.sweep().catch((e) => console.warn("[sweep]", e.message)), 60000);
   app.listen(PORT, "0.0.0.0", () =>

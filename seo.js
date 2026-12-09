@@ -39,7 +39,8 @@ function createSeo({ CFG, publicDir, siteUrl }) {
   const fromRate = thb(Math.min(...CFG.studios.map((s) => s.rate)));
   const maxRate = thb(Math.max(...CFG.studios.map((s) => s.rate)));
 
-  const urlFor = (lang) => (lang === "en" ? `${SITE}/?lang=en` : `${SITE}/`);
+  // English is the main language at "/", Thai at "/?lang=th".
+  const urlFor = (lang) => (lang === "th" ? `${SITE}/?lang=th` : `${SITE}/`);
   const indexable = (req) => req.hostname === CANON_HOST;
 
   function jsonLd(lang) {
@@ -95,7 +96,7 @@ function createSeo({ CFG, publicDir, siteUrl }) {
 ${canIndex ? "" : '<meta name="robots" content="noindex, nofollow">\n'}<link rel="canonical" href="${urlFor(lang)}">
 <link rel="alternate" hreflang="th" href="${urlFor("th")}">
 <link rel="alternate" hreflang="en" href="${urlFor("en")}">
-<link rel="alternate" hreflang="x-default" href="${urlFor("th")}">
+<link rel="alternate" hreflang="x-default" href="${urlFor("en")}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Yaru Studio">
 <meta property="og:title" content="${esc(m.title)}">
@@ -128,11 +129,11 @@ ${jsonLd(lang)}`)
     });
     app.get("/sitemap.xml", (req, res) => {
       res.type("application/xml").set("Cache-Control", "public, max-age=3600");
-      const alt = `<xhtml:link rel="alternate" hreflang="th" href="${urlFor("th")}"/><xhtml:link rel="alternate" hreflang="en" href="${esc(urlFor("en"))}"/><xhtml:link rel="alternate" hreflang="x-default" href="${urlFor("th")}"/>`;
+      const alt = `<xhtml:link rel="alternate" hreflang="th" href="${esc(urlFor("th"))}"/><xhtml:link rel="alternate" hreflang="en" href="${urlFor("en")}"/><xhtml:link rel="alternate" hreflang="x-default" href="${urlFor("en")}"/>`;
       res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-<url><loc>${urlFor("th")}</loc>${alt}</url>
-<url><loc>${esc(urlFor("en"))}</loc>${alt}</url>
+<url><loc>${urlFor("en")}</loc>${alt}</url>
+<url><loc>${esc(urlFor("th"))}</loc>${alt}</url>
 </urlset>
 `);
     });
@@ -142,7 +143,7 @@ ${jsonLd(lang)}`)
       next();
     });
     const home = (req, res) => {
-      const lang = req.query.lang === "en" ? "en" : "th";
+      const lang = req.query.lang === "th" ? "th" : "en";
       res.set("Cache-Control", "no-cache").type("html").send(renderHome(lang, indexable(req)));
     };
     app.get(["/", "/index.html"], home);

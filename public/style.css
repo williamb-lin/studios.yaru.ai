@@ -1,8 +1,8 @@
-@font-face { font-family: "PP Valve"; src: url(/fonts/PPValve-PlainExtrabold.otf) format("opentype"); font-weight: 800; font-display: swap; }
-@font-face { font-family: "PP Valve"; src: url(/fonts/PPValve-PlainExtralight.otf) format("opentype"); font-weight: 200; font-display: swap; }
-@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Bold.ttf) format("truetype"); font-weight: 700 800; font-display: swap; }
-@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Text.ttf) format("truetype"); font-weight: 400 500; font-display: swap; }
-@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Thin.ttf) format("truetype"); font-weight: 100 300; font-display: swap; }
+@font-face { font-family: "PP Valve"; src: url(/fonts/PPValve-PlainExtrabold.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "PP Valve"; src: url(/fonts/PPValve-PlainExtralight.woff2) format("woff2"); font-weight: 200; font-display: swap; }
+@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Bold.woff2) format("woff2"); font-weight: 700 800; font-display: swap; }
+@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Text.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Sukhumvit Set"; src: url(/fonts/SukhumvitSet-Thin.woff2) format("woff2"); font-weight: 100 300; font-display: swap; }
 
 :root {
   --red: #D12D40;

@@ -67,6 +67,7 @@ module.exports = {
       photo: "/media/s1-glasses-d.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s1-new1.webp", "/media/s1-new2.webp", "/media/s1-new3.webp", "/media/s1-new4.webp", "/media/s1-new5.webp", "/media/s1-glasses-d.webp", "/media/studio-podcast.webp", "/media/s1-wide-a.webp"],
+      alts: { en: ["Podcast studio with two cameras, a desk, softbox lights and a blue accent wall", "Studio desk with a monitor, RØDECaster Video switcher and laptop", "Close-up of the RØDECaster Video production switcher", "Sony mirrorless camera on a tripod, framing the podcast desk", "Wide view of the studio with a ring light, softboxes and the teleprompter desk", "Guest in glasses recording at the mic with red backlighting", "Guest speaking into a boom-arm podcast mic", "Guest seated on a sofa in front of a red curved wall"], th: ["สตูดิโอพอดแคสต์ พร้อมกล้อง 2 ตัว โต๊ะ ไฟซอฟต์บ็อกซ์ และผนังไฟสีน้ำเงิน", "โต๊ะในสตูดิโอ พร้อมจอมอนิเตอร์ สวิตเชอร์ RØDECaster Video และแล็ปท็อป", "ภาพใกล้ของสวิตเชอร์ RØDECaster Video", "กล้อง Sony มิเรอร์เลสบนขาตั้ง ถ่ายโต๊ะพอดแคสต์", "มุมกว้างของสตูดิโอ พร้อมไฟวงแหวน ไฟซอฟต์บ็อกซ์ และโต๊ะเทเลพรอมเตอร์", "แขกสวมแว่นกำลังบันทึกเสียงหน้าไมค์ ท่ามกลางไฟสีแดงด้านหลัง", "แขกกำลังพูดหน้าไมค์พอดแคสต์แบบแขนบูม", "แขกนั่งบนโซฟาหน้าผนังโค้งสีแดง"] },
     },
     {
       id: "s3", // floor plan: Podcast Room D (back left). See docs/floor-plan-podcast-rooms.jpg
@@ -81,6 +82,7 @@ module.exports = {
       photo: "/media/s3-room.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s3-room.webp", "/media/s3-mics.webp", "/media/studio-demo.webp", "/media/s3-4.webp"],
+      alts: { en: ["Meeting-style studio with a white desk and red-backlit TV wall", "RØDE Wireless PRO mics on the white desk", "Host talking to camera at the desk with a laptop", "Guest recording an interview in front of the red set"], th: ["สตูดิโอสไตล์ห้องประชุม พร้อมโต๊ะสีขาวและผนังทีวีไฟสีแดง", "ไมค์ RØDE Wireless PRO บนโต๊ะสีขาว", "พิธีกรพูดหน้ากล้องที่โต๊ะ พร้อมแล็ปท็อป", "แขกกำลังบันทึกบทสัมภาษณ์หน้าฉากสีแดง"] },
     },
     {
       id: "s4", // floor plan: Podcast Room B (front right). See docs/floor-plan-podcast-rooms.jpg
@@ -95,6 +97,7 @@ module.exports = {
       photo: "/media/studio-podcast-4.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s4-new1.webp", "/media/s4-new2.webp", "/media/s4-new3.webp", "/media/s4-new4.webp", "/media/s4-new5.webp", "/media/s4-new6.webp", "/media/studio-podcast-4.webp"],
+      alts: { en: ["Round-table podcast studio with softbox lights and a glass wall", "DJI Osmo Pocket cameras and Shure mics on the round table", "Close-up of a DJI Osmo Pocket and a Shure podcast mic", "Studio with an editing desk, monitor, mixer and round table", "Audio mixer and monitor at the control desk", "Full view of the studio with lantern and red lights", "Host recording at a podcast mic with warm lighting"], th: ["สตูดิโอพอดแคสต์โต๊ะกลม พร้อมไฟซอฟต์บ็อกซ์และผนังกระจก", "กล้อง DJI Osmo Pocket และไมค์ Shure บนโต๊ะกลม", "ภาพใกล้ของกล้อง DJI Osmo Pocket และไมค์พอดแคสต์ Shure", "สตูดิโอพร้อมโต๊ะตัดต่อ จอมอนิเตอร์ มิกเซอร์ และโต๊ะกลม", "มิกเซอร์เสียงและจอมอนิเตอร์ที่โต๊ะควบคุม", "มุมเต็มของสตูดิโอ พร้อมไฟโคมและไฟสีแดง", "พิธีกรกำลังบันทึกเสียงหน้าไมค์พอดแคสต์ในแสงโทนอุ่น"] },
     },
     {
       id: "s2", // floor plan: Podcast Room C (back right). See docs/floor-plan-podcast-rooms.jpg
@@ -109,6 +112,7 @@ module.exports = {
       photo: "/media/s2-4.webp",
       // Swipeable gallery on the card (first = cover). Placeholder angles from yaru-spaces-tour/stills.
       photos: ["/media/s2-new1.webp", "/media/s2-new2.webp", "/media/s2-new3.webp", "/media/s2-4.webp", "/media/s2-8.webp", "/media/s2-6.webp", "/media/studio-cozy.webp"],
+      alts: { en: ["Lounge studio with red and black armchairs, two Shure mics and a TV", "Shure mics on the coffee table beside a red elephant mascot", "Red armchair and podcast mics, close-up", "Guest recording at the mic in the lounge studio", "Host recording with a laptop and boom mic", "Guest in a white jacket speaking at the mic", "Two presenters filming a horse-racing show on the set"], th: ["สตูดิโอสไตล์เลานจ์ พร้อมอาร์มแชร์สีแดงและดำ ไมค์ Shure 2 ตัว และทีวี", "ไมค์ Shure บนโต๊ะกลางข้างตุ๊กตาช้างสีแดง", "ภาพใกล้ของอาร์มแชร์สีแดงและไมค์พอดแคสต์", "แขกกำลังบันทึกเสียงหน้าไมค์ในสตูดิโอเลานจ์", "พิธีกรกำลังบันทึกเสียง พร้อมแล็ปท็อปและไมค์แขนบูม", "แขกในเสื้อแจ็กเก็ตสีขาวกำลังพูดหน้าไมค์", "พิธีกร 2 คนกำลังถ่ายรายการแข่งม้าในฉาก"] },
     },
   ],
 
@@ -127,6 +131,7 @@ module.exports = {
       // Brightened copies (-lit) of the originals; city view first as the cover.
       rate: 1000, halfDay: 3500, fullDay: 6000, // THB, placeholders pending approval
       photos: ["/media/c1-1-lit.webp", "/media/c1-3-lit.webp", "/media/c1-2-lit.webp"],
+      alts: { en: ["Classroom with 14 seats and floor-to-ceiling city views over Lumphini", "Long training table with a TV screen and city view", "Classroom table looking out over the Bangkok skyline"], th: ["ห้องเรียน 14 ที่นั่ง วิวเมืองแบบกระจกสูงจรดเพดาน มองเห็นลุมพินี", "โต๊ะอบรมยาว พร้อมจอทีวีและวิวเมือง", "โต๊ะในห้องเรียน มองออกไปเห็นเส้นขอบฟ้ากรุงเทพฯ"] },
       features: [
         { en: "Boardroom table", th: "โต๊ะประชุมยาว" },
         { en: "Wall screen with HDMI", th: "จอทีวีพร้อม HDMI" },
@@ -144,6 +149,7 @@ module.exports = {
       // Priced above 1701: private, bigger, 3 screens, lounge corner.
       rate: 1500, halfDay: 5000, fullDay: 9000, // THB, placeholders pending approval
       photos: ["/media/c2-3.webp", "/media/c2-tl-0718.webp", "/media/c2-1.webp"], // c2-tl-0718: frame 01:00:07:18 of Resolve timeline "Hero v2 - stabilized" (R023)
+      alts: { en: ["Private classroom with a long table, red chairs and three screens", "Classroom with a sofa corner and a long meeting table", "Long table with red chairs and city windows"], th: ["ห้องเรียนส่วนตัว พร้อมโต๊ะยาว เก้าอี้สีแดง และจอ 3 จอ", "ห้องเรียนพร้อมมุมโซฟาและโต๊ะประชุมยาว", "โต๊ะยาวพร้อมเก้าอี้สีแดงและหน้าต่างวิวเมือง"] },
       features: [
         { en: "Private room", th: "ห้องส่วนตัว" },
         { en: "3 wall screens", th: "จอบนผนัง 3 จอ" },
@@ -161,6 +167,7 @@ module.exports = {
       capacity: 6,
       rate: 800, halfDay: 2800, fullDay: 5000, // THB, smallest room so the cheapest of the three
       photos: ["/media/m1-1.webp", "/media/m1-3-clean.webp"], // m1-3-clean: glass seam removed with AI (Seedream 5.5); original m1-3.jpg kept
+      alts: { en: ["Glass meeting room for 6 with a red TV screen", "Meeting table with red chairs and a wall screen"], th: ["ห้องประชุมกระจกสำหรับ 6 คน พร้อมจอทีวีสีแดง", "โต๊ะประชุมพร้อมเก้าอี้สีแดงและจอติดผนัง"] },
       features: [
         { en: "Board table for 6", th: "โต๊ะประชุม 6 ที่นั่ง" },
         { en: "Wall screen with HDMI", th: "จอติดผนังพร้อม HDMI" },

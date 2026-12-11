@@ -250,7 +250,7 @@
     const many = ph.length > 1;
     return `<div class="ph gal">
       <div class="track" tabindex="0" aria-label="${name}">${ph.map((u, j) =>
-        `<img src="${esc(u)}" alt="${name} ${j + 1}/${ph.length}" decoding="async" ${i === 0 && j === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>`).join("")}</div>
+        `<img src="${esc(u)}" alt="${esc(s.alts?.[st.lang]?.[j] || s.alts?.en?.[j] || `${s.name[st.lang]} ${j + 1}/${ph.length}`)}" decoding="async" ${i === 0 && j === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>`).join("")}</div>
       ${many ? `<button type="button" class="nav prev" data-gal="-1" aria-label="Previous photo">‹</button>
       <button type="button" class="nav next" data-gal="1" aria-label="Next photo">›</button>
       <div class="dots">${ph.map((_, j) => `<button type="button" data-dot="${j}" aria-label="Photo ${j + 1}"${j ? "" : ' aria-current="true"'}></button>`).join("")}</div>` : ""}
@@ -338,7 +338,8 @@
 
   // ---- start ------------------------------------------------------------------
   renderCopy();
-  fetch("/api/config").then((r) => r.json()).then(async (cfg) => {
+  // The home page carries the config inline (seo.js); other pages fetch it.
+  (window.__CFG ? Promise.resolve(window.__CFG) : fetch("/api/config").then((r) => r.json())).then(async (cfg) => {
     st.cfg = cfg;
     const q = new URLSearchParams(location.search);
     st.studio = rooms().some((s) => s.id === q.get("studio")) ? q.get("studio") : cfg.studios[0].id;

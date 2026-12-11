@@ -20,6 +20,7 @@ const { createSync } = require("./airtable");
 const mountAdmin = require("./admin");
 const { createCalendar, icsFeed } = require("./gcal");
 const { createSeo } = require("./seo");
+const compression = require("compression");
 const { createPeak } = require("./peak");
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -565,6 +566,8 @@ async function main() {
   peak = createPeak({ store, STUDIOS, hhmm });
 
   const app = express();
+  // gzip/deflate for HTML, CSS, JS and JSON (images, video and woff2 are already compressed and skipped).
+  app.use(compression());
   app.disable("x-powered-by");
   app.set("trust proxy", true);
 
@@ -870,11 +873,18 @@ async function main() {
   app.get("/api/health", (_req, res) => res.json({ ok: true, storage: store.kind, beam: BEAM.ready ? BEAM.env : DEV_PAY ? "dev" : "off", webhook: Boolean(BEAM.hmacKey), calendar: gcal.ready, airtable: airtable.ready, peak: peak.ready }));
 
   // SEO: server-rendered home page, robots.txt, sitemap.xml, noindex on non-canonical hosts (seo.js).
-  const seo = createSeo({ CFG, publicDir: PUBLIC_DIR, siteUrl: SITE_URL });
+  const seo = createSeo({ CFG, publicDir: PUBLIC_DIR, siteUrl: SITE_URL, clientConfig: () => ({ ...CFG, today: todayBkk(), devPay: DEV_PAY }) });
   seo.mount(app);
 
   app.get("/booking", (_req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(PUBLIC_DIR, "booking.html")));
-  app.use(express.static(PUBLIC_DIR, { index: false, setHeaders(res, file) { if (file.endsWith(".html")) res.set("Cache-Control", "no-cache"); } }));
+  // Browser caching. HTML: always re-checked. Fonts and ?v=<hash> CSS/JS: a year (a new file gets a new URL).
+  // Photos and video: a day, then re-checked in the background (names get reused, e.g. hero-1080.mp4).
+  app.use(express.static(PUBLIC_DIR, { index: false, setHeaders(res, file) {
+    if (file.endsWith(".html")) res.set("Cache-Control", "no-cache");
+    else if (/\/fonts\//.test(file) || (res.req.query.v && /\.(css|js)$/.test(file))) res.set("Cache-Control", "public, max-age=31536000, immutable");
+    else if (/\/(media|assets)\//.test(file)) res.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+    else if (/\.(css|js)$/.test(file)) res.set("Cache-Control", "public, max-age=300");
+  } }));
   // Unknown paths: real 404 (no duplicate copies of the home page in Google), but still show the site.
   app.get("*", (req, res) => res.status(404).set("X-Robots-Tag", "noindex").type("html").send(seo.renderHome(req.query.lang === "th" ? "th" : "en", false)));
 

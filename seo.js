@@ -19,26 +19,34 @@ const thb = (n) => "฿" + Number(n).toLocaleString("en-US");
 const META = {
   th: {
     title: "เช่าสตูดิโอพอดแคสต์ รายชั่วโมง กรุงเทพฯ | Yaru Studio",
-    description: (from, c) => `เช่าสตูดิโอพอดแคสต์และคอนเทนต์ 4 ห้อง ถนนพระราม 4 ใกล้ One Bangkok เช่ารายชั่วโมง เริ่ม ${from}/ชม. นำอุปกรณ์มาเองหรือเช่าเพิ่มได้ เปิดทุกวัน ${hhmm(c.openHour)}–${hhmm(c.closeHour)} จองและจ่ายออนไลน์ได้ทันที`,
+    description: (from) => `เช่าสตูดิโอพอดแคสต์และวิดีโอรายชั่วโมง 4 ห้อง ที่ WorkLab พระราม 4 ใกล้ MRT ลุมพินี เริ่ม ${from}/ชม. จองและจ่ายออนไลน์ได้ทันที`,
     locale: "th_TH",
   },
   en: {
     title: "Podcast & Content Studio Hire by the Hour, Bangkok | Yaru Studio",
-    description: (from, c) => `Hire one of 4 podcast and content studios by the hour on Rama 4 Road near One Bangkok. Bring your own kit or rent ours. From ${from}/hr, open daily ${ampm(c.openHour)}–${ampm(c.closeHour)}. Book and pay online.`,
+    description: (from) => `Rent a podcast or video studio by the hour in Bangkok. 4 rooms at WorkLab, Rama 4, near MRT Lumphini. From ${from}/hr. Book and pay online.`,
     locale: "en_US",
   },
 };
 
-function createSeo({ CFG, publicDir, siteUrl }) {
+function createSeo({ CFG, publicDir, siteUrl, clientConfig }) {
   const SITE = siteUrl.replace(/\/+$/, "");
   const CANON_HOST = new URL(SITE).hostname;
-  const template = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
+  // Cache-busting: /style.css?v=<hash> etc., so browsers can keep these files for a year (see server.js).
+  const crypto = require("crypto");
+  const ver = (f) => crypto.createHash("sha1").update(fs.readFileSync(path.join(publicDir, f))).digest("hex").slice(0, 10);
+  const template = fs.readFileSync(path.join(publicDir, "index.html"), "utf8")
+    .replace(/(href|src)="\/(style\.css|app\.js|i18n\.js)"/g, (_, a, f) => `${a}="/${f}?v=${ver(f)}"`)
+    // Room data inline, so the cards render without waiting for a second request to /api/config.
+    .replace(/<script src="\/i18n\.js/, '<script>window.__CFG=__CFG__;</script>\n<script src="/i18n.js');
   // i18n.js is browser code (window.I18N = …); run it in a sandbox to reuse the exact same copy.
   const sandbox = { window: {}, localStorage: { getItem() {}, setItem() {} }, location: { search: "" }, URLSearchParams };
   vm.runInNewContext(fs.readFileSync(path.join(publicDir, "i18n.js"), "utf8"), sandbox);
   const I18N = sandbox.window.I18N;
   const fromRate = thb(Math.min(...CFG.studios.map((s) => s.rate)));
   const maxRate = thb(Math.max(...CFG.studios.map((s) => s.rate)));
+  // Hero facts, filled on the server so the hero doesn't change height when app.js runs (layout shift).
+  const factFrom = thb(Math.min(...[...CFG.studios, ...(CFG.classrooms || [])].map((s) => s.rate)));
 
   // English is the main language at "/", Thai at "/?lang=th".
   const urlFor = (lang) => (lang === "th" ? `${SITE}/?lang=th` : `${SITE}/`);
@@ -116,6 +124,8 @@ ${jsonLd(lang)}`)
       // Fill every empty data-i18n element with its copy (app.js overwrites it the same way).
       .replace(/(<([a-z0-9]+)\b[^>]*\bdata-i18n="([^"]+)"[^>]*>)(<\/\2>)/gi, (all, open, _tag, k, close) =>
         k in t && typeof t[k] === "string" ? open + esc(fmt(t[k], vars)) + close : all)
+      .replace('<b id="fact-from"></b>', `<b id="fact-from">${esc(factFrom)}</b>`)
+      .replace('<b id="fact-hours"></b>', `<b id="fact-hours">${esc(`${tm(CFG.openHour)}–${tm(CFG.closeHour)}`)}</b>`)
       // FAQ as real HTML (it is the content AI answers quote).
       .replace(/(<[^>]*\bid="faq-list"[^>]*>)(<\/[a-z]+>)/i, (all, open, close) =>
         open + (t.faq || []).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("") + close);
@@ -146,13 +156,19 @@ ${jsonLd(lang)}`)
     });
     const home = (req, res) => {
       const lang = req.query.lang === "th" ? "th" : "en";
-      res.set("Cache-Control", "no-cache").type("html").send(renderHome(lang, indexable(req)));
+      res.set("Cache-Control", "no-cache").type("html").send(withConfig(renderHome(lang, indexable(req))));
     };
     app.get(["/", "/index.html"], home);
     return { home };
   }
 
-  return { mount, renderHome };
+  // Fresh per request (it carries today's date); JSON made safe inside <script>.
+  function withConfig(html) {
+    const cfg = clientConfig ? JSON.stringify(clientConfig()).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029") : "null";
+    return html.replace("__CFG__", () => cfg);
+  }
+
+  return { mount, renderHome: (lang, canIndex) => withConfig(renderHome(lang, canIndex)) };
 }
 
 module.exports = { createSeo };

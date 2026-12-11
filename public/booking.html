@@ -33,7 +33,7 @@
       cancelled: ["ยกเลิกการชำระเงินแล้ว", "ไม่มีการตัดเงิน และเราปล่อยช่วงเวลานี้คืนแล้ว"],
       conflict: ["ได้รับเงินแล้ว แต่เวลานี้ถูกจองไปก่อน", "การชำระเงินเข้ามาหลังหมดเวลาล็อก ทีมเราจะติดต่อเพื่อเลื่อนเวลาหรือคืนเงินเต็มจำนวน หรือทักไลน์ @Yaru พร้อมเลขการจอง"],
       gone: ["ไม่พบการจองนี้", "ทักไลน์ @Yaru ถ้าต้องการความช่วยเหลือ"],
-      ref: "เลขการจอง", studio: "ห้อง", date: "วันที่", time: "เวลา", paidLabel: "ชำระแล้ว", total: "ยอดรวม", deposit: "มัดจำที่ชำระแล้ว (ไม่คืนเงิน)", invoice: "ขอใบกำกับภาษี", invoiceNote: "ต้องการใบกำกับภาษี? แตะปุ่มด้านล่างเพื่อเปิดไลน์ @yaru แล้วกดปุ่มขอใบกำกับภาษี เลขการจองของคุณจะถูกใส่ไว้ในข้อความให้แล้ว", invoiceMsg: "ขอใบกำกับภาษี · เลขการจอง {ref}", depositDue: "มัดจำที่ต้องชำระ", balance: "ยอดคงเหลือ ชำระที่สตูดิโอ",
+      ref: "เลขการจอง", studio: "ห้อง", date: "วันที่", time: "เวลา", paidLabel: "ชำระแล้ว", total: "ยอดรวม", deposit: "มัดจำที่ชำระแล้ว (ไม่คืนเงิน)", invoice: "ขอใบกำกับภาษี", invoiceAsked: "ได้รับคำขอใบกำกับภาษีแล้ว ทีมงานจะตรวจสอบข้อมูลและส่งใบกำกับภาษีให้ทางอีเมล", invoiceNote: "ต้องการใบกำกับภาษี? แตะปุ่มด้านล่างเพื่อเปิดไลน์ @yaru แล้วกดปุ่มขอใบกำกับภาษี เลขการจองของคุณจะถูกใส่ไว้ในข้อความให้แล้ว", invoiceMsg: "ขอใบกำกับภาษี · เลขการจอง {ref}", depositDue: "มัดจำที่ต้องชำระ", balance: "ยอดคงเหลือ ชำระที่สตูดิโอ",
       again: "จองอีกครั้ง", home: "กลับหน้าแรก", cal: "เพิ่มลงปฏิทิน Google", devpay: "จำลองการจ่ายเงิน (ทดสอบ)",
     },
     en: {
@@ -44,7 +44,7 @@
       cancelled: ["payment cancelled", "You weren't charged, and the slot has been released."],
       conflict: ["paid, but the time was taken", "Your payment arrived after the hold ran out. We'll contact you to move the time or refund you in full. You can also message LINE @Yaru with your booking number."],
       gone: ["booking not found", "Message LINE @Yaru if you need help."],
-      ref: "Booking no.", studio: "Room", date: "Date", time: "Time", paidLabel: "Paid", total: "Total", deposit: "Deposit paid (non-refundable)", invoice: "Request a tax invoice", invoiceNote: "Need a tax invoice? Tap below to open LINE @yaru and use the tax invoice button. Your booking number is already in the message.", invoiceMsg: "Tax invoice request · booking {ref}", depositDue: "Deposit to pay", balance: "Balance, paid at the studio",
+      ref: "Booking no.", studio: "Room", date: "Date", time: "Time", paidLabel: "Paid", total: "Total", deposit: "Deposit paid (non-refundable)", invoice: "Request a tax invoice", invoiceAsked: "We've got your tax invoice request. Our team will check your details and email the tax invoice to you.", invoiceNote: "Need a tax invoice? Tap below to open LINE @yaru and use the tax invoice button. Your booking number is already in the message.", invoiceMsg: "Tax invoice request · booking {ref}", depositDue: "Deposit to pay", balance: "Balance, paid at the studio",
       again: "Book again", home: "Back to home", cal: "Add to Google Calendar", devpay: "Simulate payment (test)",
     },
   };
@@ -86,7 +86,8 @@
     else if (state === "gone" || state === "conflict") actions.push(`<a class="btn btn-line" href="/">${L.home}</a>`);
     // Tax invoice: opens a chat with the Yaru LINE OA, booking number pre-typed.
     let invoice = "";
-    if (b && cfg?.lineOa && ["checking", "pending", "paid", "conflict"].includes(state)) {
+    if (b?.taxInvoice && ["checking", "pending", "paid"].includes(state)) invoice = `<div class="invoice"><p>${esc(L.invoiceAsked)}</p></div>`;
+    else if (b && cfg?.lineOa && ["checking", "pending", "paid", "conflict"].includes(state)) {
       const href = `https://line.me/R/oaMessage/${encodeURIComponent(cfg.lineOa)}/?${encodeURIComponent(fmt(L.invoiceMsg, { ref: b.ref }))}`;
       invoice = `<div class="invoice"><p>${esc(L.invoiceNote)}</p><a class="btn btn-line" target="_blank" rel="noopener" href="${esc(href)}">${esc(L.invoice)}</a></div>`;
     }

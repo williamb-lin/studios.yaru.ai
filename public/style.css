@@ -210,7 +210,9 @@ section { padding: 96px 0; }
 .addon-fold > .check.sub { margin-left: 38px; }
 .check[hidden] { display: none; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font: 400 14px var(--ui); }
-.field input, .field textarea { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--white); width: 100%; }
+.field input, .field textarea, .field select { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--white); width: 100%; font: inherit; }
+.tax-fields { margin: 0 0 8px 28px; }
+.tax-fields[hidden] { display: none; }
 .field input:focus, .field textarea:focus, button:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
 .summary .btn { width: 100%; }
 .fine { font: 400 13px/1.5 var(--ui); color: var(--muted); margin-top: 12px; }

@@ -2,8 +2,10 @@
 //   Deposit paid (Beam, online)            -> deposit invoice + deposit receipt
 //   Balance paid (Beam link, cash, transfer) -> balance invoice + balance receipt
 // Prices on the site include 7% VAT, so lines are sent as "price includes VAT" and PEAK splits out the VAT.
-// Invoice = plain bill (ใบแจ้งหนี้), receipt = plain receipt (ใบเสร็จรับเงิน). Tax invoices are issued separately
-// by staff when a client asks, since they need extra details from the client. Both are approved straight away.
+// Invoice = plain bill (ใบแจ้งหนี้), approved straight away. Receipt (ใบเสร็จรับเงิน):
+//   - client didn't ask for a tax invoice -> plain receipt, approved straight away
+//   - client asked (box at checkout, or staff ticked it on the booking with the details) -> receipt/tax invoice
+//     made as a DRAFT under the client's tax details; staff check it, approve it in PEAK and send it.
 // Links to each PDF are kept on the booking for /admin (Bookings) and the PEAK CSV.
 //
 // One document pair per payment, never twice: a payment is "claimed" in the database before PEAK is called
@@ -93,17 +95,22 @@ function createPeak({ store, STUDIOS, hhmm }) {
     return code;
   }
 
-  // The PEAK customer: the company from the booking's "Tax invoice" box if filled in, else the person.
+  // Wants a tax invoice, with the details to issue one.
+  const taxAsked = (b) => { const i = b.params?.invoice || {}; return Boolean(i.requested && i.company && i.tax_id); };
+  const receiptMode = (b) => taxAsked(b) ? { isTaxInvoice: 1, status: "Draft" } : { isTaxInvoice: E.PEAK_TAX_INVOICE === "1" ? 1 : 0, status: "Approve" };
+  // The PEAK customer: the tax-invoice details if the client gave them, else the person.
   // Reused across bookings with the same tax ID / email / phone.
   async function contactFor(b) {
     const inv = b.params?.invoice || {};
     const company = inv.company && inv.tax_id;
+    const person = inv.kind === "person";
     const key = company ? "tax:" + inv.tax_id : b.email ? "email:" + b.email : "phone:" + (b.phone || b.ref);
     if (b.params?.peak_contact?.key === key) return b.params.peak_contact;
     const known = (await store.list()).find((x) => x.params?.peak_contact?.key === key);
     if (known) { await store.mergeParams(b.ref, { peak_contact: known.params.peak_contact }); return known.params.peak_contact; }
     const c = company
-      ? { name: inv.company.slice(0, 256), type: 2, taxNumber: inv.tax_id, branchCode: "00000", address: inv.address || "", email: b.email || "", contactFirstName: b.name, contactPhoneNumber: b.phone || "", contactFinanceType: 1 }
+      ? { name: inv.company.slice(0, 256), ...(person ? { type: 5, prefixNameType: 0 } : { type: 2, branchCode: /^\d{5}$/.test(inv.branch || "") ? inv.branch : "00000" }),
+          taxNumber: inv.tax_id, address: inv.address || "", email: b.email || "", contactFirstName: b.name, contactPhoneNumber: b.phone || "", contactEmail: b.email || "", contactFinanceType: 1 }
       : { name: (b.name || "Customer").slice(0, 256), type: 5, prefixNameType: 0, email: b.email || "", contactPhoneNumber: b.phone || "", contactEmail: b.email || "", contactFinanceType: 1 };
     const made = first(await call("POST", "/Contacts", { PeakContacts: { contacts: [c] } }), "PeakContacts", "contacts");
     const saved = { key, id: made.id, code: made.code, name: c.name };
@@ -130,10 +137,10 @@ function createPeak({ store, STUDIOS, hhmm }) {
     // Save the invoice before the receipt, so a failed receipt is retried without a second invoice.
     await store.setPeakDoc(b.ref, e.key, { state: "working", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), invoice: doc(invoice) });
     const receipt = first(await call("POST", "/Receipts/createbyinvoice?getResult=1", { PeakReceipts: { invoiceId: invoice.id, receipts: {
-      issuedDate: day, isTaxInvoice: E.PEAK_TAX_INVOICE === "1" ? 1 : 0, status: "Approve",
+      issuedDate: day, ...receiptMode(b),
       paidPayments: { payments: [{ amount: Number(e.amount), paymentMethodCode: methodCode(e) }], paymentDate: day, withHoldingTaxAmount: "0" },
     } } }), "PeakReceipts", "receipts");
-    return { invoice: doc(invoice), receipt: doc(receipt) };
+    return { invoice: doc(invoice), receipt: { ...doc(receipt), ...(taxAsked(b) ? { tax: true, draft: true } : {}) } };
   }
 
   // ---- Run -------------------------------------------------------------------------------------
@@ -153,10 +160,10 @@ function createPeak({ store, STUDIOS, hhmm }) {
           let docs;
           if (had?.invoice?.id) { // invoice exists from an earlier try: only the receipt is missing
             const r = first(await call("POST", "/Receipts/createbyinvoice?getResult=1", { PeakReceipts: { invoiceId: had.invoice.id, receipts: {
-              issuedDate: ymd(e.at), isTaxInvoice: E.PEAK_TAX_INVOICE === "1" ? 1 : 0, status: "Approve",
+              issuedDate: ymd(e.at), ...receiptMode(fresh),
               paidPayments: { payments: [{ amount: Number(e.amount), paymentMethodCode: methodCode(e) }], paymentDate: ymd(e.at), withHoldingTaxAmount: "0" },
             } } }), "PeakReceipts", "receipts");
-            docs = { invoice: had.invoice, receipt: { id: r.id, code: r.code, link: r.onlineViewLink || r.documentLink || "", view: r.documentLink || "" } };
+            docs = { invoice: had.invoice, receipt: { id: r.id, code: r.code, link: r.onlineViewLink || r.documentLink || "", view: r.documentLink || "", ...(taxAsked(fresh) ? { tax: true, draft: true } : {}) } };
           } else docs = await makeDocs(fresh, e);
           await store.setPeakDoc(fresh.ref, e.key, { state: "done", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), ...docs });
           console.log(`[peak] ${fresh.ref} ${e.kind} ${e.amount}: invoice ${docs.invoice.code}, receipt ${docs.receipt.code}`);

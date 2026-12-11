@@ -297,6 +297,11 @@
       if (n) st.addons[a.id] = n; else delete st.addons[a.id];
       renderAddons(); renderSummary();
     } else if (el.name === "agree") renderSummary();
+    else if (el.name === "tax" || el.name === "tax_kind") {
+      const f = $("#checkout");
+      $("#tax-fields").hidden = !f.tax.checked;
+      $("#tax-branch").hidden = f.tax_kind.value === "person";
+    }
   });
 
   $("#checkout").addEventListener("submit", async (e) => {
@@ -306,18 +311,24 @@
     err.textContent = "";
     const name = f.get("name").trim(), email = f.get("email").trim(), phone = f.get("phone").trim();
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || phone.replace(/\D/g, "").length < 9) { err.textContent = t("err.contact"); return; }
+    let tax = null;
+    if (e.target.tax.checked) {
+      tax = { kind: f.get("tax_kind"), name: f.get("tax_name").trim(), id: f.get("tax_id").replace(/\D/g, ""), branch: f.get("tax_branch").replace(/\D/g, ""), address: f.get("tax_address").trim() };
+      if (!tax.name || tax.id.length !== 13 || !tax.address) { err.textContent = t("err.tax"); return; }
+    }
     if (st.start == null || st.busy) return;
     st.busy = true; renderSummary();
     try {
       const r = await fetch("/api/book", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studio: st.studio, date: st.date, start: st.start, hours: st.end - st.start + 1, name, email, phone, note: f.get("note"), lang: st.lang,
+        body: JSON.stringify({ studio: st.studio, date: st.date, start: st.start, hours: st.end - st.start + 1, name, email, phone, note: f.get("note"), tax, lang: st.lang,
           addons: st.addons, agree: e.target.agree.checked, referrer: document.referrer }),
       });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.url) { location.href = data.url; return; }
       if (data.code === "taken" || data.code === "invalid_slot") { err.textContent = t("err.taken"); await setDate(st.date, true); }
       else if (data.code === "invalid_contact") err.textContent = t("err.contact");
+      else if (data.code === "invalid_tax") err.textContent = t("err.tax");
       else err.textContent = t("err.generic");
     } catch {
       err.textContent = t("err.generic");

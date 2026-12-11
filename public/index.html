@@ -131,6 +131,14 @@
         <label class="field"><span data-i18n="form.email"></span><input name="email" type="email" autocomplete="email" required maxlength="254"></label>
         <label class="field"><span data-i18n="form.phone"></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30"></label>
         <label class="field"><span data-i18n="form.note"></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+        <label class="check"><input type="checkbox" name="tax"><span><span data-i18n="tax.want"></span><small data-i18n="tax.wantNote"></small></span></label>
+        <div class="tax-fields" id="tax-fields" hidden>
+          <label class="field"><span data-i18n="tax.kind"></span><select name="tax_kind"><option value="company" data-i18n="tax.company"></option><option value="person" data-i18n="tax.person"></option></select></label>
+          <label class="field"><span data-i18n="tax.name"></span><input name="tax_name" maxlength="200" autocomplete="organization"></label>
+          <label class="field"><span data-i18n="tax.id"></span><input name="tax_id" inputmode="numeric" maxlength="17" placeholder="0000000000000"></label>
+          <label class="field" id="tax-branch"><span data-i18n="tax.branch"></span><input name="tax_branch" inputmode="numeric" maxlength="5" placeholder="00000"></label>
+          <label class="field"><span data-i18n="tax.address"></span><textarea name="tax_address" rows="2" maxlength="500"></textarea></label>
+        </div>
         <label class="check terms" id="terms-row"><input type="checkbox" name="agree" required><span><small data-i18n="form.agree"></small></span></label>
         <button class="btn btn-red" id="pay-btn" type="submit" disabled></button>
         <!-- Trust badge. Only claims we know: Beam hosts the payment page, card details never reach Yaru.

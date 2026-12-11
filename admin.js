@@ -103,7 +103,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     if (!rows.length) return '<small class="mute">–</small>';
     return rows.map((e) => {
       const d = e.doc;
-      const st = !d ? '<small class="mute">not sent</small>' : d.state === "done" ? `${docLink(d.invoice, "Invoice")} · ${docLink(d.receipt, "Receipt")}`
+      const st = !d ? '<small class="mute">not sent</small>' : d.state === "done" ? `${docLink(d.invoice, "Invoice")} · ${docLink(d.receipt, d.receipt?.tax ? "Tax invoice" : "Receipt")}${d.receipt?.draft ? ' <small class="due">draft</small>' : ""}`
         : d.state === "failed" ? '<small class="due">failed</small>' : '<small class="mute">sending…</small>';
       return `<small>${kindName[e.kind]}:</small> ${st}`;
     }).join("<br>");
@@ -313,7 +313,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     const btn = (label) => `<form method="post" action="/admin/b/${b.ref}/peak" style="display:inline"><button class="small ghost">${label}</button></form>`;
     const body = rows.length ? `<table>${rows.map((e) => {
       const d = e.doc;
-      const docs = d?.state === "done" ? `Invoice ${docLink(d.invoice)}<br>Receipt ${docLink(d.receipt)}`
+      const docs = d?.state === "done" ? `Invoice ${docLink(d.invoice)}<br>${d.receipt?.tax ? "Receipt / tax invoice" : "Receipt"} ${docLink(d.receipt)}${d.receipt?.draft ? '<br><small class="due">Draft in PEAK: check the details, approve it in PEAK and send it to the client.</small>' : ""}`
         : d?.state === "failed" ? `<span class="due">Failed</span><br><small>${esc(d.error || "")}</small>${d.invoice?.code ? `<br><small>Invoice ${docLink(d.invoice)} made, receipt missing</small>` : ""}`
         : d ? '<small class="mute">Sending to PEAK…</small>' : '<small class="mute">Not sent to PEAK</small>';
       return `<tr><td><b>${kindName[e.kind]}</b><br><small>${thb(e.amount)} · ${esc(e.method || "")}</small></td><td>${docs}</td></tr>`;
@@ -382,8 +382,11 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
           ${kv("Their note", b.note ? `“${esc(b.note)}”` : "")}</dl></div>
         <div class="box"><h3>Tax invoice</h3><form method="post" action="/admin/b/${b.ref}/invoice" style="display:grid;gap:8px">
           <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" name="requested" value="1"${inv.requested ? " checked" : ""} style="width:auto"> Client asked for a tax invoice</label>
-          <label>Company name<input name="company" value="${esc(inv.company || "")}"></label><label>Tax ID<input name="tax_id" value="${esc(inv.tax_id || "")}"></label>
-          <label>Company address<textarea name="address">${esc(inv.address || "")}</textarea></label>
+          ${inv.from === "checkout" ? `<p class="mute" style="margin:0">Asked for at checkout${inv.requested_at ? " " + fmtAt(inv.requested_at) : ""}. Receipts for this booking are made in PEAK as draft tax invoices for you to check, approve and send.</p>` : ""}
+          <label>Issue to<select name="kind"><option value="company"${inv.kind !== "person" ? " selected" : ""}>Company</option><option value="person"${inv.kind === "person" ? " selected" : ""}>Individual</option></select></label>
+          <label>Company name / full name<input name="company" value="${esc(inv.company || "")}"></label><label>Tax ID (13 digits)<input name="tax_id" value="${esc(inv.tax_id || "")}"></label>
+          <label>Branch (head office = 00000)<input name="branch" value="${esc(inv.branch || "")}" placeholder="00000"></label>
+          <label>Address<textarea name="address">${esc(inv.address || "")}</textarea></label>
           <label>Invoice number (fill in once issued)<input name="number" value="${esc(inv.number || "")}" placeholder="e.g. YS-INV-2026-0001"></label><button>Save</button></form></div>
         <div class="box"><h3>Staff notes</h3><form method="post" action="/admin/b/${b.ref}/notes"><textarea name="staff_note" placeholder="Only staff see this">${esc(b.params?.staff_note || "")}</textarea><button style="margin-top:6px">Save notes</button></form></div>
         <div class="box"><h3>History</h3>${(b.params?.history || []).length ? `<table>${b.params.history.slice().reverse().map((h) => `<tr><td><small>${fmtAt(h.at)}</small></td><td><b>${esc(h.action)}</b> ${esc(h.detail || "")}<br><small>${esc(h.by || "")}</small></td></tr>`).join("")}</table>` : '<p class="mute">No staff changes yet.</p>'}
@@ -499,8 +502,9 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         return done(res, b, "Total updated.");
       }
       case "invoice": {
-        const inv = { requested: Boolean(body.requested), company: clip(body.company, 200), tax_id: clip(body.tax_id, 30), address: clip(body.address, 500), number: clip(body.number, 40) };
         const was = b.params?.invoice || {};
+        const inv = { ...was, requested: Boolean(body.requested), kind: body.kind === "person" ? "person" : "company", company: clip(body.company, 200), tax_id: clip(body.tax_id, 30).replace(/\D/g, ""),
+          branch: body.kind === "person" ? "" : clip(body.branch, 5).replace(/\D/g, ""), address: clip(body.address, 500), number: clip(body.number, 40) };
         if (inv.number && !was.number) inv.issued_at = new Date().toISOString();
         else if (was.issued_at) inv.issued_at = was.issued_at;
         await note(b, req, "tax invoice", inv.number && !was.number ? `issued ${inv.number}` : "details updated", { invoice: inv });
@@ -565,7 +569,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     }
     const row = (k, v) => `<tr><td>${k}</td><td>${v || '<span class="due">not set</span>'}</td></tr>`;
     const body = `<p><a href="/admin/bookings">← Bookings</a></p><h1>PEAK</h1>
-      <p class="sub">Each paid deposit and balance gets an invoice and a plain receipt in PEAK. Tax invoices are issued separately by staff when a client asks (see “Tax invoice requested”). Prices include VAT${s.vat ? " (7% is worked out inside the price)" : " — VAT is OFF"}.</p>
+      <p class="sub">Each paid deposit and balance gets an invoice and a receipt in PEAK. If the client asked for a tax invoice (at checkout, or you ticked it on the booking with their details), the receipt is made as a <b>draft tax invoice</b> for you to check, approve and send in PEAK; otherwise it's a plain receipt, approved straight away. Prices include VAT${s.vat ? " (7% is worked out inside the price)" : " — VAT is OFF"}.</p>
       <div class="box"><h3>Status</h3><table>${row("Connected", peak.ready ? `yes (${s.env})` : "")}${row("Payments sent from", esc(s.from.slice(0, 10)))}
         ${row("Receipt is a tax invoice", s.taxInvoice ? "yes" : "no")}${row("Beam payments → PEAK_PAY_BEAM", esc(s.pay.beam))}${row("Cash → PEAK_PAY_CASH", esc(s.pay.cash) || (s.pay.bank ? `<small class="mute">uses PEAK_PAY_BANK</small>` : ""))}
         ${row("Transfer / PromptPay → PEAK_PAY_BANK", esc(s.pay.bank))}${row("Card at studio → PEAK_PAY_CARD", esc(s.pay.card) || (s.pay.bank ? `<small class="mute">uses PEAK_PAY_BANK</small>` : ""))}

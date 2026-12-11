@@ -553,6 +553,7 @@ const publicBooking = (b) => ({
   amount: Number(b.amount) / 100, currency: b.currency || "THB",
   total: b.params?.payment?.total_thb ?? Number(b.amount) / 100, balance: money(b).balance,
   holdUntil: b.status === "pending" && b.hold_until ? new Date(b.hold_until).toISOString() : null,
+  taxInvoice: Boolean(b.params?.invoice?.requested),
 });
 
 // ---------------------------------------------------------------------------
@@ -673,6 +674,15 @@ async function main() {
     if (!name || !EMAIL_RE.test(email) || phone.replace(/\D/g, "").length < 9) {
       return res.status(400).json({ code: "invalid_contact", message: "Name, email and phone are required" });
     }
+    // Tax invoice asked for at checkout: staff check the details and send it (PEAK makes it as a draft for them).
+    let invoice;
+    if (req.body?.tax && typeof req.body.tax === "object") {
+      const t = req.body.tax;
+      invoice = { requested: true, from: "checkout", requested_at: new Date().toISOString(), kind: t.kind === "person" ? "person" : "company",
+        company: clip(t.name, 200), tax_id: clip(t.id, 20).replace(/\D/g, ""), branch: clip(t.branch, 5).replace(/\D/g, "") || "00000", address: clip(t.address, 500) };
+      if (invoice.kind === "person") invoice.branch = "";
+      if (!invoice.company || invoice.tax_id.length !== 13 || !invoice.address) return res.status(400).json({ code: "invalid_tax", message: "Tax invoice details incomplete" });
+    }
     if (!BEAM.ready && !DEV_PAY) return res.status(503).json({ code: "payments_off", message: "Payments are not configured" });
 
     const s = STUDIOS.get(want.studio);
@@ -691,7 +701,7 @@ async function main() {
     const booking = {
       ref, studio: want.studio, date: want.date, start_hour: want.start, hours: want.hours, name, email, phone, note, lang,
       amount, status: "pending", source: kiosk ? "tablet" : "web", beam_env: BEAM.ready ? BEAM.env : "dev", hold_until: holdUntil.toISOString(),
-      params: { referrer: clip(req.body?.referrer, 300), addons, payment },
+      params: { referrer: clip(req.body?.referrer, 300), addons, payment, ...(invoice ? { invoice } : {}) },
     };
     try {
       await store.sweep();

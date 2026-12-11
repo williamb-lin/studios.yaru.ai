@@ -571,7 +571,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         ${row("Transfer / PromptPay → PEAK_PAY_BANK", esc(s.pay.bank))}${row("Card at studio → PEAK_PAY_CARD", esc(s.pay.card) || (s.pay.bank ? `<small class="mute">uses PEAK_PAY_BANK</small>` : ""))}
         ${row("Revenue account (optional)", esc(s.account) || '<small class="mute">PEAK default</small>')}${row("Product code (optional)", esc(s.product) || '<small class="mute">none</small>')}</table></div>
       ${peak.ready ? `<h2>Payment methods in your PEAK account</h2><p class="sub">Put the right codes into Replit Secrets (PEAK_PAY_BEAM, PEAK_PAY_CASH, PEAK_PAY_BANK, PEAK_PAY_CARD), then republish.</p>${methods}`
-        : `<div class="box"><h3>To connect</h3><p>Add these in Replit → Secrets, then republish: <b>PEAK_CONNECT_ID</b>, <b>PEAK_PASSWORD</b>, <b>PEAK_USER_TOKEN</b> (from PEAK), and <b>PEAK_PAY_BEAM</b>. To try PEAK's test system first, also add <b>PEAK_ENV</b> = uat.</p></div>`}
+        : `<div class="box"><h3>To connect</h3><p>Add these in Replit → Secrets, then republish: <b>PEAK_CONNECT_ID</b>, <b>PEAK_PASSWORD</b>, <b>PEAK_USER_TOKEN</b> (from PEAK), and <b>PEAK_PAY_BEAM</b>. PEAK_PASSWORD is the connect key/password PEAK emails you; the User Token comes from PEAK → Settings → Connect Apps Setting → Connect Non-Partner App.</p></div>`}
       <p><a href="/admin/peak.csv">Download all PEAK documents (CSV)</a></p>`;
     res.send(page(req, "PEAK", "", body, flashFrom(req)));
   });

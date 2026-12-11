@@ -26,18 +26,22 @@ const VAT = E.PEAK_VAT !== "0";
 const STARTED = new Date().toISOString();
 
 function createPeak({ store, STUDIOS, hhmm }) {
-  const ready = Boolean(E.PEAK_CONNECT_ID && E.PEAK_PASSWORD && E.PEAK_USER_TOKEN);
+  const KEY = E.PEAK_CONNECT_KEY || E.PEAK_PASSWORD; // PEAK calls it connectKey (the password they email you)
+  const ready = Boolean(E.PEAK_CONNECT_ID && KEY && E.PEAK_USER_TOKEN);
   const from = /^\d{4}-\d{2}-\d{2}$/.test(E.PEAK_FROM || "") ? E.PEAK_FROM : STARTED;
 
   // ---- API ---------------------------------------------------------------------------
   const stamp = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14); // yyyyMMddHHmmss, UTC
-  const sign = (ts) => crypto.createHmac("sha1", E.PEAK_CONNECT_ID).update(ts).digest(E.PEAK_SIG === "base64" ? "base64" : "hex");
+  // PEAK's docs say only "HMAC-SHA1 of the timestamp, keyed with connectId"; hex is the usual form. If PEAK rejects
+  // the signature (resCode 600) we switch to base64 once and remember whichever works.
+  let sigFormat = E.PEAK_SIG === "base64" ? "base64" : "hex";
+  const sign = (ts) => crypto.createHmac("sha1", E.PEAK_CONNECT_ID).update(ts).digest(sigFormat);
   let client = { token: "", until: 0 };
 
   async function call(method, path, body, { auth = true } = {}) {
-    const ts = stamp();
-    const headers = { "Content-Type": "application/json", "Time-Stamp": ts, "Time-Signature": sign(ts) };
-    if (auth) Object.assign(headers, { "Client-Token": await clientToken(), "User-Token": E.PEAK_USER_TOKEN });
+    const tokens = auth ? { "Client-Token": await clientToken(), "User-Token": E.PEAK_USER_TOKEN } : {};
+    const ts = stamp(); // signed after the client token, which may have just settled the signature format
+    const headers = { "Content-Type": "application/json", "Time-Stamp": ts, "Time-Signature": sign(ts), ...tokens };
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
       if (res.status === 429 && attempt < 4) { await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt)); continue; }
@@ -50,8 +54,16 @@ function createPeak({ store, STUDIOS, hhmm }) {
   // Client token: valid 24 h, cached (PEAK allows only 10 requests a minute for it).
   async function clientToken() {
     if (client.token && Date.now() < client.until) return client.token;
-    const d = await call("POST", "/clienttoken", { PeakClientToken: { connectId: E.PEAK_CONNECT_ID, password: E.PEAK_PASSWORD } }, { auth: false });
-    const t = d.PeakClientToken || d.peakClientToken || {};
+    const ask = async () => {
+      const d = await call("POST", "/ClientToken", { PeakClientToken: { connectId: E.PEAK_CONNECT_ID, connectKey: KEY } }, { auth: false });
+      return d.PeakClientToken || d.peakClientToken || {};
+    };
+    let t = await ask();
+    if (!t.token && String(t.resCode) === "600" && !E.PEAK_SIG) {
+      sigFormat = sigFormat === "hex" ? "base64" : "hex";
+      t = await ask();
+      if (t.token) console.log(`PEAK: Time-Signature accepted as ${sigFormat}`);
+    }
     if (!t.token) throw new Error(`PEAK client token refused: ${t.resCode || ""} ${t.resDesc || JSON.stringify(d).slice(0, 200)}`);
     client = { token: t.token, until: Date.now() + 23 * 3600e3 };
     return t.token;
@@ -92,7 +104,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
     if (known) { await store.mergeParams(b.ref, { peak_contact: known.params.peak_contact }); return known.params.peak_contact; }
     const c = company
       ? { name: inv.company.slice(0, 256), type: 2, taxNumber: inv.tax_id, branchCode: "00000", address: inv.address || "", email: b.email || "", contactFirstName: b.name, contactPhoneNumber: b.phone || "", contactFinanceType: 1 }
-      : { name: (b.name || "Customer").slice(0, 256), type: 0, email: b.email || "", contactPhoneNumber: b.phone || "", contactEmail: b.email || "", contactFinanceType: 1 };
+      : { name: (b.name || "Customer").slice(0, 256), type: 5, prefixNameType: 0, email: b.email || "", contactPhoneNumber: b.phone || "", contactEmail: b.email || "", contactFinanceType: 1 };
     const made = first(await call("POST", "/Contacts", { PeakContacts: { contacts: [c] } }), "PeakContacts", "contacts");
     const saved = { key, id: made.id, code: made.code, name: c.name };
     await store.mergeParams(b.ref, { peak_contact: saved });

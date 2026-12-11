@@ -66,7 +66,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
       t = await ask();
       if (t.token) console.log(`PEAK: Time-Signature accepted as ${sigFormat}`);
     }
-    if (!t.token) throw new Error(`PEAK client token refused: ${t.resCode || ""} ${t.resDesc || JSON.stringify(d).slice(0, 200)}`);
+    if (!t.token) throw new Error(`PEAK client token refused: ${t.resCode || ""} ${t.resDesc || JSON.stringify(t).slice(0, 200)}`);
     client = { token: t.token, until: Date.now() + 23 * 3600e3 };
     return t.token;
   }

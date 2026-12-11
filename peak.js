@@ -2,8 +2,8 @@
 //   Deposit paid (Beam, online)            -> deposit invoice + deposit receipt
 //   Balance paid (Beam link, cash, transfer) -> balance invoice + balance receipt
 // Prices on the site include 7% VAT, so lines are sent as "price includes VAT" and PEAK splits out the VAT.
-// For services the tax point is payment, so the RECEIPT is the tax invoice (ใบเสร็จรับเงิน/ใบกำกับภาษี) and
-// the invoice is a plain bill (ใบแจ้งหนี้). Both are approved straight away.
+// Invoice = plain bill (ใบแจ้งหนี้), receipt = plain receipt (ใบเสร็จรับเงิน). Tax invoices are issued separately
+// by staff when a client asks, since they need extra details from the client. Both are approved straight away.
 // Links to each PDF are kept on the booking for /admin (Bookings) and the PEAK CSV.
 //
 // One document pair per payment, never twice: a payment is "claimed" in the database before PEAK is called
@@ -14,7 +14,7 @@
 //   PEAK_PAY_BEAM  payment method code in PEAK for money received through Beam (required)
 //   PEAK_PAY_CASH, PEAK_PAY_BANK (transfer / PromptPay), PEAK_PAY_CARD (card at the studio); missing ones fall back to PEAK_PAY_BANK
 //   PEAK_ACCOUNT_CODE (optional revenue account, e.g. 410101), PEAK_PRODUCT_CODE (optional product/service code)
-//   PEAK_VAT=0 if prices do NOT include VAT (no VAT on the documents); PEAK_TAX_INVOICE=0 for plain receipts
+//   PEAK_VAT=0 if prices do NOT include VAT (no VAT on the documents); PEAK_TAX_INVOICE=1 to make receipts tax invoices (default: plain receipts; staff issue tax invoices on request)
 //   PEAK_FROM=YYYY-MM-DD: only payments from this date are sent automatically (default: from when the server started)
 //   PEAK_SIG=base64 if PEAK wants the Time-Signature in base64 (default hex)
 const crypto = require("crypto");
@@ -130,7 +130,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
     // Save the invoice before the receipt, so a failed receipt is retried without a second invoice.
     await store.setPeakDoc(b.ref, e.key, { state: "working", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), invoice: doc(invoice) });
     const receipt = first(await call("POST", "/Receipts/createbyinvoice?getResult=1", { PeakReceipts: { invoiceId: invoice.id, receipts: {
-      issuedDate: day, isTaxInvoice: E.PEAK_TAX_INVOICE === "0" ? 0 : 1, status: "Approve",
+      issuedDate: day, isTaxInvoice: E.PEAK_TAX_INVOICE === "1" ? 1 : 0, status: "Approve",
       paidPayments: { payments: [{ amount: Number(e.amount), paymentMethodCode: methodCode(e) }], paymentDate: day, withHoldingTaxAmount: "0" },
     } } }), "PeakReceipts", "receipts");
     return { invoice: doc(invoice), receipt: doc(receipt) };
@@ -153,7 +153,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
           let docs;
           if (had?.invoice?.id) { // invoice exists from an earlier try: only the receipt is missing
             const r = first(await call("POST", "/Receipts/createbyinvoice?getResult=1", { PeakReceipts: { invoiceId: had.invoice.id, receipts: {
-              issuedDate: ymd(e.at), isTaxInvoice: E.PEAK_TAX_INVOICE === "0" ? 0 : 1, status: "Approve",
+              issuedDate: ymd(e.at), isTaxInvoice: E.PEAK_TAX_INVOICE === "1" ? 1 : 0, status: "Approve",
               paidPayments: { payments: [{ amount: Number(e.amount), paymentMethodCode: methodCode(e) }], paymentDate: ymd(e.at), withHoldingTaxAmount: "0" },
             } } }), "PeakReceipts", "receipts");
             docs = { invoice: had.invoice, receipt: { id: r.id, code: r.code, link: r.onlineViewLink || r.documentLink || "", view: r.documentLink || "" } };
@@ -185,7 +185,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
     }
     return out;
   }
-  const setup = () => ({ env: E.PEAK_ENV === "uat" ? "uat" : "production", vat: VAT, taxInvoice: E.PEAK_TAX_INVOICE !== "0", from,
+  const setup = () => ({ env: E.PEAK_ENV === "uat" ? "uat" : "production", vat: VAT, taxInvoice: E.PEAK_TAX_INVOICE === "1", from,
     pay: { beam: E.PEAK_PAY_BEAM || "", cash: E.PEAK_PAY_CASH || "", bank: E.PEAK_PAY_BANK || "", card: E.PEAK_PAY_CARD || "" },
     account: E.PEAK_ACCOUNT_CODE || "", product: E.PEAK_PRODUCT_CODE || "" });
 

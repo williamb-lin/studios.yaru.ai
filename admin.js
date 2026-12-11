@@ -565,7 +565,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     }
     const row = (k, v) => `<tr><td>${k}</td><td>${v || '<span class="due">not set</span>'}</td></tr>`;
     const body = `<p><a href="/admin/bookings">← Bookings</a></p><h1>PEAK</h1>
-      <p class="sub">Each paid deposit and balance gets an invoice and a receipt (the receipt is the tax invoice) in PEAK. Prices include VAT${s.vat ? " (7% is worked out inside the price)" : " — VAT is OFF"}.</p>
+      <p class="sub">Each paid deposit and balance gets an invoice and a plain receipt in PEAK. Tax invoices are issued separately by staff when a client asks (see “Tax invoice requested”). Prices include VAT${s.vat ? " (7% is worked out inside the price)" : " — VAT is OFF"}.</p>
       <div class="box"><h3>Status</h3><table>${row("Connected", peak.ready ? `yes (${s.env})` : "")}${row("Payments sent from", esc(s.from.slice(0, 10)))}
         ${row("Receipt is a tax invoice", s.taxInvoice ? "yes" : "no")}${row("Beam payments → PEAK_PAY_BEAM", esc(s.pay.beam))}${row("Cash → PEAK_PAY_CASH", esc(s.pay.cash) || (s.pay.bank ? `<small class="mute">uses PEAK_PAY_BANK</small>` : ""))}
         ${row("Transfer / PromptPay → PEAK_PAY_BANK", esc(s.pay.bank))}${row("Card at studio → PEAK_PAY_CARD", esc(s.pay.card) || (s.pay.bank ? `<small class="mute">uses PEAK_PAY_BANK</small>` : ""))}

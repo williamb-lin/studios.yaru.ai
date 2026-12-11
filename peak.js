@@ -97,7 +97,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
 
   // Wants a tax invoice, with the details to issue one.
   const taxAsked = (b) => { const i = b.params?.invoice || {}; return Boolean(i.requested && i.company && i.tax_id); };
-  const receiptMode = (b) => taxAsked(b) ? { isTaxInvoice: 1, status: "Draft" } : { isTaxInvoice: E.PEAK_TAX_INVOICE === "1" ? 1 : 0, status: "Approve" };
+  const receiptMode = (b, approve) => taxAsked(b) ? { isTaxInvoice: 1, status: approve ? "Approve" : "Draft" } : { isTaxInvoice: E.PEAK_TAX_INVOICE === "1" ? 1 : 0, status: "Approve" };
   // The PEAK customer: the tax-invoice details if the client gave them, else the person.
   // Reused across bookings with the same tax ID / email / phone.
   async function contactFor(b) {
@@ -118,7 +118,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
     return saved;
   }
 
-  async function makeDocs(b, e) {
+  async function makeDocs(b, e, { approve = false, keep = {} } = {}) {
     methodCode(e); // fail before anything is made in PEAK if the payment method isn't set up
     const contact = await contactFor(b);
     const day = ymd(e.at);
@@ -135,12 +135,12 @@ function createPeak({ store, STUDIOS, hhmm }) {
     }] } }), "PeakInvoices", "invoices");
     const doc = (x) => ({ id: x.id, code: x.code, link: x.onlineViewLink || x.documentLink || "", view: x.documentLink || "" });
     // Save the invoice before the receipt, so a failed receipt is retried without a second invoice.
-    await store.setPeakDoc(b.ref, e.key, { state: "working", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), invoice: doc(invoice) });
+    await store.setPeakDoc(b.ref, e.key, { ...keep, state: "working", kind: e.kind, amount: Number(e.amount), at: new Date().toISOString(), invoice: doc(invoice) });
     const receipt = first(await call("POST", "/Receipts/createbyinvoice?getResult=1", { PeakReceipts: { invoiceId: invoice.id, receipts: {
-      issuedDate: day, ...receiptMode(b),
+      issuedDate: day, ...receiptMode(b, approve),
       paidPayments: { payments: [{ amount: Number(e.amount), paymentMethodCode: methodCode(e) }], paymentDate: day, withHoldingTaxAmount: "0" },
     } } }), "PeakReceipts", "receipts");
-    return { invoice: doc(invoice), receipt: { ...doc(receipt), ...(taxAsked(b) ? { tax: true, draft: true } : {}) } };
+    return { invoice: doc(invoice), receipt: { ...doc(receipt), ...(taxAsked(b) ? { tax: true, draft: !approve } : {}) } };
   }
 
   // ---- Run -------------------------------------------------------------------------------------
@@ -178,6 +178,63 @@ function createPeak({ store, STUDIOS, hhmm }) {
     return job;
   }
 
+  // Staff pressed "Generate tax invoice" (details filled in on the booking). For each payment:
+  //   draft tax invoice (asked at checkout) -> approve it
+  //   plain receipt already made           -> void that receipt + its invoice, issue a new invoice + tax invoice
+  //   nothing made yet                     -> issue invoice + tax invoice
+  // New tax invoices are approved straight away (staff have checked the details). Voids and approvals are free in PEAK.
+  const okTop = (d, wrap) => {
+    const w = d?.[wrap] || d?.[wrap[0].toLowerCase() + wrap.slice(1)] || d || {};
+    if (String(w.resCode ?? d?.resCode) !== "200") throw new Error(`PEAK: ${w.resCode ?? d?.resCode ?? ""} ${w.resDesc || d?.resDesc || ""}`);
+  };
+  function issueTaxInvoice(ref) {
+    if (!ready) return Promise.reject(new Error("PEAK isn't connected on this server."));
+    const job = queue.then(async () => {
+      const b = await store.byRef(ref);
+      if (!b || !taxAsked(b)) throw new Error("Tick “Client asked for a tax invoice” and fill in the name, 13-digit tax ID and address, then save first.");
+      const pays = docPayments(b);
+      if (!pays.length) throw new Error("There are no payments on this booking yet.");
+      const out = [];
+      for (const e of pays) {
+        const at = () => new Date().toISOString();
+        const d = (await store.byRef(ref))?.params?.peak_docs?.[e.key];
+        if (d?.state === "working") throw new Error("PEAK is still working on this booking. Try again in a minute.");
+        if (d?.state === "done" && d.receipt?.tax) {
+          if (d.receipt.draft) {
+            okTop(await call("POST", "/Receipts/approve", { PeakReceipts: { id: d.receipt.id } }), "PeakReceipts");
+            await store.setPeakDoc(ref, e.key, { ...d, receipt: { ...d.receipt, draft: false }, at: at() });
+          }
+          out.push({ kind: e.kind, ...d.receipt, draft: false });
+          continue;
+        }
+        const voided = [...(d?.voided || [])];
+        if (d?.receipt?.id) {
+          okTop(await call("POST", "/Receipts/void", { PeakReceipts: { id: d.receipt.id } }), "PeakReceipts");
+          voided.push({ type: "receipt", code: d.receipt.code, id: d.receipt.id, at: at() });
+          await store.setPeakDoc(ref, e.key, { ...d, receipt: null, voided, at: at() });
+        }
+        if (d?.invoice?.id) {
+          okTop(await call("POST", "/Invoices/void", { PeakInvoices: { id: d.invoice.id } }), "PeakInvoices");
+          voided.push({ type: "invoice", code: d.invoice.code, id: d.invoice.id, at: at() });
+        }
+        await store.setPeakDoc(ref, e.key, { state: "working", kind: e.kind, amount: Number(e.amount), at: at(), voided });
+        try {
+          const docs = await makeDocs(b, e, { approve: true, keep: { voided } });
+          await store.setPeakDoc(ref, e.key, { state: "done", kind: e.kind, amount: Number(e.amount), at: at(), ...docs, voided });
+          out.push({ kind: e.kind, ...docs.receipt });
+          console.log(`[peak] ${ref} ${e.kind}: tax invoice ${docs.receipt.code}${voided.length ? ` (voided ${voided.map((v) => v.code).join(", ")})` : ""}`);
+        } catch (err) {
+          const cur = (await store.byRef(ref))?.params?.peak_docs?.[e.key] || {};
+          await store.setPeakDoc(ref, e.key, { ...cur, state: "failed", kind: e.kind, amount: Number(e.amount), at: at(), error: String(err.message).slice(0, 300), voided });
+          throw err;
+        }
+      }
+      return out;
+    });
+    queue = job.catch(() => {});
+    return job;
+  }
+
   // For /admin: what PEAK shows for each payment on a booking.
   const docsFor = (b) => docPayments(b).map((e) => ({ ...e, doc: b.params?.peak_docs?.[e.key] || null }));
   // For setting up: the payment method codes in this PEAK account.
@@ -196,7 +253,7 @@ function createPeak({ store, STUDIOS, hhmm }) {
     pay: { beam: E.PEAK_PAY_BEAM || "", cash: E.PEAK_PAY_CASH || "", bank: E.PEAK_PAY_BANK || "", card: E.PEAK_PAY_CARD || "" },
     account: E.PEAK_ACCOUNT_CODE || "", product: E.PEAK_PRODUCT_CODE || "" });
 
-  return { ready, sync, docsFor, paymentMethods, setup };
+  return { ready, sync, docsFor, paymentMethods, setup, issueTaxInvoice, taxAsked };
 }
 
 module.exports = { createPeak };

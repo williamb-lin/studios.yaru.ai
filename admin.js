@@ -307,13 +307,29 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
   });
 
   // ---------------------------------------------------------------- PEAK box on a booking
+  // Tax invoices made in PEAK for this booking, with links to open / download them.
+  function taxDocs(b) {
+    const list = peak.docsFor(b).filter((e) => e.doc?.state === "done" && e.doc.receipt?.tax);
+    if (!list.length) return "";
+    return `<table style="margin-top:10px">${list.map((e) => { const r = e.doc.receipt; return `<tr><td><b>${kindName[e.kind]}</b><br><small>${thb(e.amount)}</small></td><td>${esc(r.code || "")}${r.draft ? ' <small class="due">draft</small>' : ' <small class="ok">approved</small>'}<br>
+      ${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open</a>` : ""}${r.view && r.view !== r.link ? ` · <a href="${esc(r.view)}" target="_blank" rel="noopener">Download PDF</a>` : ""}</td></tr>`; }).join("")}</table>
+      <p class="mute" style="margin:6px 0 0">Download, stamp/sign if needed, and email it to the client.</p>`;
+  }
+  // What "Save & generate tax invoice" will do, for the confirm box.
+  function taxConfirm(b) {
+    const rows = peak.docsFor(b);
+    if (!rows.length) return "There are no payments yet. The tax invoice will be made when the client pays. Save the details?";
+    const plain = rows.filter((e) => e.doc?.state === "done" && !e.doc.receipt?.tax).map((e) => e.doc.receipt?.code).filter(Boolean);
+    return `Make the tax invoice in PEAK for this booking?${plain.length ? `\n\nThe plain receipt${plain.length > 1 ? "s" : ""} ${plain.join(", ")} (and ${plain.length > 1 ? "their invoices" : "its invoice"}) will be voided in PEAK and replaced with a tax invoice.` : ""}`;
+  }
+
   function peakBox(b) {
     const rows = peak.docsFor(b);
     if (!peak.ready && !b.params?.peak_docs) return "";
     const btn = (label) => `<form method="post" action="/admin/b/${b.ref}/peak" style="display:inline"><button class="small ghost">${label}</button></form>`;
     const body = rows.length ? `<table>${rows.map((e) => {
       const d = e.doc;
-      const docs = d?.state === "done" ? `Invoice ${docLink(d.invoice)}<br>${d.receipt?.tax ? "Receipt / tax invoice" : "Receipt"} ${docLink(d.receipt)}${d.receipt?.draft ? '<br><small class="due">Draft in PEAK: check the details, approve it in PEAK and send it to the client.</small>' : ""}`
+      const docs = d?.state === "done" ? `Invoice ${docLink(d.invoice)}<br>${d.receipt?.tax ? "Receipt / tax invoice" : "Receipt"} ${docLink(d.receipt)}${d.receipt?.draft ? '<br><small class="due">Draft: check the client’s details in the Tax invoice box, then press “Save & generate tax invoice” to approve it.</small>' : ""}`
         : d?.state === "failed" ? `<span class="due">Failed</span><br><small>${esc(d.error || "")}</small>${d.invoice?.code ? `<br><small>Invoice ${docLink(d.invoice)} made, receipt missing</small>` : ""}`
         : d ? '<small class="mute">Sending to PEAK…</small>' : '<small class="mute">Not sent to PEAK</small>';
       return `<tr><td><b>${kindName[e.kind]}</b><br><small>${thb(e.amount)} · ${esc(e.method || "")}</small></td><td>${docs}</td></tr>`;
@@ -382,12 +398,14 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
           ${kv("Their note", b.note ? `“${esc(b.note)}”` : "")}</dl></div>
         <div class="box"><h3>Tax invoice</h3><form method="post" action="/admin/b/${b.ref}/invoice" style="display:grid;gap:8px">
           <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" name="requested" value="1"${inv.requested ? " checked" : ""} style="width:auto"> Client asked for a tax invoice</label>
-          ${inv.from === "checkout" ? `<p class="mute" style="margin:0">Asked for at checkout${inv.requested_at ? " " + fmtAt(inv.requested_at) : ""}. Receipts for this booking are made in PEAK as draft tax invoices for you to check, approve and send.</p>` : ""}
+          ${inv.from === "checkout" ? `<p class="mute" style="margin:0">Asked for at checkout${inv.requested_at ? " " + fmtAt(inv.requested_at) : ""}. Receipts for this booking are made in PEAK as draft tax invoices. Check the details below, then press “Save & generate tax invoice” to approve and download.</p>` : ""}
           <label>Issue to<select name="kind"><option value="company"${inv.kind !== "person" ? " selected" : ""}>Company</option><option value="person"${inv.kind === "person" ? " selected" : ""}>Individual</option></select></label>
           <label>Company name / full name<input name="company" value="${esc(inv.company || "")}"></label><label>Tax ID (13 digits)<input name="tax_id" value="${esc(inv.tax_id || "")}"></label>
           <label>Branch (head office = 00000)<input name="branch" value="${esc(inv.branch || "")}" placeholder="00000"></label>
           <label>Address<textarea name="address">${esc(inv.address || "")}</textarea></label>
-          <label>Invoice number (fill in once issued)<input name="number" value="${esc(inv.number || "")}" placeholder="e.g. YS-INV-2026-0001"></label><button>Save</button></form></div>
+          <label>Tax invoice number${peak.ready ? " (filled in for you when PEAK makes it)" : " (fill in once issued)"}<input name="number" value="${esc(inv.number || "")}" placeholder="e.g. RE-202612-0001"></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost">Save</button>${peak.ready ? `<button formaction="/admin/b/${b.ref}/taxinvoice" onclick="return confirm(${esc(JSON.stringify(taxConfirm(b)))})">Save &amp; generate tax invoice</button>` : ""}</div></form>
+          ${taxDocs(b)}</div>
         <div class="box"><h3>Staff notes</h3><form method="post" action="/admin/b/${b.ref}/notes"><textarea name="staff_note" placeholder="Only staff see this">${esc(b.params?.staff_note || "")}</textarea><button style="margin-top:6px">Save notes</button></form></div>
         <div class="box"><h3>History</h3>${(b.params?.history || []).length ? `<table>${b.params.history.slice().reverse().map((h) => `<tr><td><small>${fmtAt(h.at)}</small></td><td><b>${esc(h.action)}</b> ${esc(h.detail || "")}<br><small>${esc(h.by || "")}</small></td></tr>`).join("")}</table>` : '<p class="mute">No staff changes yet.</p>'}
           ${b.paid_at ? `<p class="mute">Deposit paid online ${fmtAt(b.paid_at)}${b.payment_method ? " by " + esc(b.payment_method) : ""}.</p>` : ""}</div>
@@ -501,14 +519,30 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         await note(b, req, "price changed", `${thb(old)} → ${thb(total)}: ${reason}`, { payment: { ...(b.params?.payment || {}), total_thb: total, list_price_thb: b.params?.payment?.list_price_thb ?? old } });
         return done(res, b, "Total updated.");
       }
-      case "invoice": {
+      case "invoice":
+      case "taxinvoice": {
+        const gen = req.params.action === "taxinvoice"; // "Save & generate tax invoice"
         const was = b.params?.invoice || {};
-        const inv = { ...was, requested: Boolean(body.requested), kind: body.kind === "person" ? "person" : "company", company: clip(body.company, 200), tax_id: clip(body.tax_id, 30).replace(/\D/g, ""),
+        const inv = { ...was, requested: gen || Boolean(body.requested), kind: body.kind === "person" ? "person" : "company", company: clip(body.company, 200), tax_id: clip(body.tax_id, 30).replace(/\D/g, ""),
           branch: body.kind === "person" ? "" : clip(body.branch, 5).replace(/\D/g, ""), address: clip(body.address, 500), number: clip(body.number, 40) };
         if (inv.number && !was.number) inv.issued_at = new Date().toISOString();
         else if (was.issued_at) inv.issued_at = was.issued_at;
-        await note(b, req, "tax invoice", inv.number && !was.number ? `issued ${inv.number}` : "details updated", { invoice: inv });
-        return done(res, b, "Tax invoice details saved.");
+        if (!gen) {
+          await note(b, req, "tax invoice", inv.number && !was.number ? `issued ${inv.number}` : "details updated", { invoice: inv });
+          return done(res, b, "Tax invoice details saved.");
+        }
+        if (!peak.ready) return done(res, b, "PEAK isn't connected on this server, so the tax invoice can't be made from here.", true);
+        if (!inv.company || inv.tax_id.length !== 13 || !inv.address) return done(res, b, "Fill in the name, the 13-digit tax ID and the address first.", true);
+        await note(b, req, "tax invoice", "details updated", { invoice: inv });
+        try {
+          const made = await peak.issueTaxInvoice(b.ref);
+          const codes = made.map((x) => x.code).filter(Boolean).join(", ");
+          const fresh = await store.byRef(b.ref);
+          await note(fresh, req, "tax invoice", `issued in PEAK: ${codes}`, { invoice: { ...fresh.params.invoice, number: codes, issued_at: fresh.params.invoice?.issued_at || new Date().toISOString() } });
+          return done(res, b, `Tax invoice ready in PEAK: ${codes}. Download it below.`);
+        } catch (err) {
+          return done(res, b, String(err.message || err).slice(0, 300), true);
+        }
       }
       case "peak": {
         if (!peak.ready) return done(res, b, "PEAK isn't connected on this server.", true);

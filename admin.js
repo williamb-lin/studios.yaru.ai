@@ -358,10 +358,11 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${b.status !== "completed" && b.status !== "pending" ? action("checkin", "Checked in") : ""}
            ${["paid", "confirmed", "conflict"].includes(b.status) ? action("noshow", "No-show", "ghost", "Mark as no-show? The hours are released and the deposit is kept (non-refundable).") : ""}
            ${action("cancel", "Cancel booking", "ghost", "Cancel this booking and free the hours? The deposit is non-refundable. Any refund is done in Beam.")}</div>
-           <details style="margin-top:14px"><summary>Reschedule</summary><form method="post" action="/admin/b/${b.ref}/move" class="row" style="margin-top:8px">
+           <details style="margin-top:14px"><summary>Reschedule (moved ${b.params?.rescheduled || 0}×, limit 3)</summary><form method="post" action="/admin/b/${b.ref}/move" class="row" style="margin-top:8px">
              <label>Room<select name="studio">${roomOpts(b.studio)}</select></label><label>Date<input type="date" name="date" value="${esc(b.date)}" required></label>
              <label>Start<select name="start">${hourOpts(b.start_hour)}</select></label><label>Length<select name="hours">${lenOpts(b.hours)}</select></label>
              <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" name="reprice" value="1" checked style="width:auto"> Update the price for the new time</label>
+             ${(b.params?.rescheduled || 0) >= 3 ? `<label style="flex-direction:row;align-items:center;gap:6px;color:var(--red)"><input type="checkbox" name="override" value="1" style="width:auto"> Allow anyway (already moved 3 times)</label>` : ""}
              <button>Move booking</button></form></details>`
         : ["cancelled", "no_show"].includes(b.status) ? action("restore", "Restore this booking", "ghost", "Put this booking back on the schedule (if the hours are still free)?") : "";
 
@@ -458,6 +459,9 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         const to = { studio: clip(body.studio, 10), date: clip(body.date, 10), start_hour: Number(body.start), hours: Number(body.hours) };
         const room = STUDIOS.get(to.studio);
         if (!room || !validDate(to.date) || !Number.isInteger(to.start_hour) || !Number.isInteger(to.hours) || to.hours < 1 || to.start_hour < CFG.openHour || to.start_hour + to.hours > CFG.closeHour) return done(res, b, "Check the new room, date and hours.", true);
+        // Policy: up to 3 reschedules per booking (shown to customers in the FAQ and at checkout).
+        const moves = b.params?.rescheduled || 0;
+        if (moves >= 3 && body.override !== "1") return done(res, b, "This booking has already been rescheduled 3 times, the most allowed. Tick \"Allow anyway\" to move it regardless.", true);
         if (!(await store.move(b.ref, to))) return done(res, b, "Some of those hours are already booked. Check the schedule.", true);
         const from = `${roomName(b.studio)} ${fmtDate(b.date)} ${time(b)}`;
         const extra = {};
@@ -472,7 +476,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
           if (total !== old) detail += `; price ${thb(old)} → ${thb(total)}`;
         }
         await note(await store.byRef(b.ref), req, "rescheduled", detail, { ...extra, rescheduled: (b.params?.rescheduled || 0) + 1 });
-        return done(res, b, "Booking moved.");
+        return done(res, b, `Booking moved (${moves + 1}× so far, limit 3).`);
       }
       case "pay": {
         const type = ["balance", "deposit", "other", "refund"].includes(body.type) ? body.type : "other";

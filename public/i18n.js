@@ -47,7 +47,7 @@ window.I18N = {
     "visit.hours": "เปิดทุกวัน {open}–{close} น. มีคำถามทักไลน์ @Yaru", "line.add": "เพิ่มเพื่อนใน LINE @Yaru",
     "faq.eyebrow": "คำถามที่พบบ่อย", "faq.title": "ก่อนจอง",
     faq: [
-      ["ราคารวมอะไรบ้าง", "ค่าห้องตามเวลาที่จอง พร้อม Wi-Fi ห้องเป็นห้องว่าง นำอุปกรณ์มาเองได้ หรือเช่ากล้อง ไมค์ และเทเลพรอมป์เตอร์เพิ่มตอนจอง ราคาเป็นต่อชั่วโมงและรวม VAT แล้ว"],
+      ["ราคารวมอะไรบ้าง", "ค่าห้องตามเวลาที่จอง พร้อม Wi-Fi ห้องเป็นห้องว่าง นำอุปกรณ์มาเองได้ หรือเช่ากล้อง ไมค์ และเทเลพรอมป์เตอร์เพิ่มตอนจอง ค่าห้องและค่าอุปกรณ์คิดแยกกัน ราคาเป็นต่อชั่วโมงและรวม VAT แล้ว แพ็กเกจห้องพร้อมอุปกรณ์กำลังจะมาเร็วๆ นี้"],
       ["มีคนช่วยดูแลระหว่างอัดไหม", "ทีมเราเซ็ตอัปห้องและเช็กเสียงให้ก่อนเริ่ม หลังจากนั้นคุณอัดเองได้เลย ถ้าต้องการผู้ช่วยโปรดักชัน (PA) อยู่ด้วยตลอดเซสชันที่เหลือ จองเพิ่มได้ ทักไลน์ @Yaru (บริการตัดต่อก็เช่นกัน)"],
       ["ยกเลิกหรือเลื่อนได้ไหม", "การจองต้องชำระมัดจำ 50% ซึ่งไม่คืนเงิน ถ้ามาไม่ได้ ทักไลน์ @Yaru พร้อมเลขการจองก่อนเวลาจอง เราจะเลื่อนให้เป็นวันเวลาอื่น เลื่อนได้สูงสุด 3 ครั้งต่อการจอง ถ้าไม่มาตามนัดโดยไม่แจ้ง ห้องจะถูกปล่อยให้คนอื่นจอง และไม่คืนมัดจำ"],
       ["ควรมาก่อนเวลาไหม", "มาก่อน 10 นาทีได้เลย เวลาจองคือเวลาที่ใช้ห้อง รวมการเซ็ตอัปและเก็บของ"],
@@ -101,7 +101,7 @@ window.I18N = {
     "visit.hours": "Open daily {open}–{close}. Questions? Message LINE @Yaru.", "line.add": "Add us as a friend on LINE",
     "faq.eyebrow": "FAQ", "faq.title": "before you book",
     faq: [
-      ["What's included?", "The room for the hours you book, with Wi-Fi. Rooms come empty: bring your own gear, or rent cameras, mics and a teleprompter when you book. Prices are per hour and include VAT."],
+      ["What's included?", "The room for the hours you book, with Wi-Fi. Rooms come empty: bring your own gear, or rent cameras, mics and a teleprompter when you book. The room and equipment are priced separately. Prices are per hour and include VAT. Room-and-equipment packages are coming soon."],
       ["Is someone there to help?", "We do the initial set-up and check sound before you start. After that, the room is yours. If you'd like a production assistant (PA) for the rest of your session, you can book one: message LINE @Yaru. Same for editing."],
       ["Can I cancel or reschedule?", "Bookings need a 50% deposit, which is non-refundable. If you can't make it, message LINE @Yaru with your booking number before your booking and we'll move you to another time. You can reschedule up to 3 times per booking. If you don't show up, the room is released to other customers and the deposit is kept."],
       ["Should I arrive early?", "Come 10 minutes early. Your booked time is room time, including setup and pack-down."],

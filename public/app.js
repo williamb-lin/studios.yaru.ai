@@ -70,7 +70,7 @@
           ${s.rate ? priceTable(s) : ""}
           ${featureList(s)}
           <button class="btn btn-red" type="button" data-pick="${s.id}">${t("class.book")}</button>
-          <a class="class-ask" href="#visit">${t("class.ask")}</a>
+          <a class="class-ask" href="https://lin.ee/6txlE5N" target="_blank" rel="noopener">${t("class.ask")}</a>
         </div>
       </article>`).join("");
     $("#svc-cards").innerHTML = (c.services || []).map((s) => `
@@ -78,7 +78,7 @@
         <div class="svc-kicker">${esc(s.kicker[st.lang])}</div>
         <h3>${esc(s.name[st.lang])}</h3>
         <p>${esc(s.summary[st.lang])}</p>
-        <a class="svc-ask" href="#visit">${t("svc.ask")}</a>
+        <a class="svc-ask" href="https://lin.ee/6txlE5N" target="_blank" rel="noopener">${t("svc.ask")}</a>
       </article>`).join("");
   }
 

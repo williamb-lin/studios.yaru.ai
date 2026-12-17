@@ -44,7 +44,7 @@ window.I18N = {
     "how.3t": "มาถึงแล้วเริ่มได้เลย", "how.3p": "ห้องพร้อมก่อนเวลาจอง ตั้งอุปกรณ์แล้วเริ่มอัดได้ทันที",
     "visit.eyebrow": "การเดินทาง", "visit.title": "แวะมาหาเรา",
     "visit.address": "Yaru · ชั้น 17 อาคาร WorkLab ถนนพระราม 4 ใกล้ One Bangkok กรุงเทพฯ ขึ้นลิฟต์จากล็อบบี้ WorkLab",
-    "visit.hours": "เปิดทุกวัน {open}–{close} น. มีคำถามทักไลน์ @Yaru",
+    "visit.hours": "เปิดทุกวัน {open}–{close} น. มีคำถามทักไลน์ @Yaru", "line.add": "เพิ่มเพื่อนใน LINE @Yaru",
     "faq.eyebrow": "คำถามที่พบบ่อย", "faq.title": "ก่อนจอง",
     faq: [
       ["ราคารวมอะไรบ้าง", "ค่าห้องตามเวลาที่จอง พร้อม Wi-Fi ห้องเป็นห้องว่าง นำอุปกรณ์มาเองได้ หรือเช่ากล้อง ไมค์ และเทเลพรอมป์เตอร์เพิ่มตอนจอง ราคาเป็นต่อชั่วโมงและรวม VAT แล้ว"],
@@ -98,7 +98,7 @@ window.I18N = {
     "how.3t": "walk in and set up", "how.3p": "Your room is ready before your start time. Set up your kit and start recording.",
     "visit.eyebrow": "Visit", "visit.title": "find us",
     "visit.address": "Yaru · 17th floor, WorkLab building, Rama 4 Road, next to One Bangkok, Bangkok. Take the lift from the WorkLab lobby.",
-    "visit.hours": "Open daily {open}–{close}. Questions? Message LINE @Yaru.",
+    "visit.hours": "Open daily {open}–{close}. Questions? Message LINE @Yaru.", "line.add": "Add us as a friend on LINE",
     "faq.eyebrow": "FAQ", "faq.title": "before you book",
     faq: [
       ["What's included?", "The room for the hours you book, with Wi-Fi. Rooms come empty: bring your own gear, or rent cameras, mics and a teleprompter when you book. Prices are per hour and include VAT."],

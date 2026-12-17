@@ -230,6 +230,8 @@ section { padding: 96px 0; }
 .visit .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
 @media (max-width: 760px) { .visit .grid2 { grid-template-columns: 1fr; } }
 .visit .eyebrow { color: var(--white); }
+.visit .line-add { margin-top: 32px; }
+footer a { color: inherit; }
 .faq { margin-top: 36px; border-top: 1px solid var(--line); }
 .faq details { border-bottom: 1px solid var(--line); padding: 20px 0; }
 .faq summary { cursor: pointer; font: 700 18px var(--ui); list-style: none; display: flex; justify-content: space-between; gap: 16px; }

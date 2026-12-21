@@ -10,7 +10,7 @@ const BASE = process.env.AIRTABLE_BASE_ID || "app7Tgy4sgbP7X85u";
 const TOKEN = process.env.AIRTABLE_TOKEN || "";
 
 // Holds that were never paid and staff blocks don't belong in the books.
-const skip = (b) => ["blocked", "unblocked", "error"].includes(b.status) || (["pending", "expired"].includes(b.status) && !b.paid_at && !(b.params?.payments || []).length);
+const skip = (b) => ["blocked", "unblocked", "error"].includes(b.status) || b.params?.internal || (["pending", "expired"].includes(b.status) && !b.paid_at && !(b.params?.payments || []).length);
 
 const AIRTABLE_STATUS = { "Holding · paying": "Holding (paying)", "Confirmed · pay at studio": "Confirmed (pay at studio)", "Checked in · paid": "Checked in", "Checked in · balance due": "Checked in" };
 const METHOD = (m = "") => {

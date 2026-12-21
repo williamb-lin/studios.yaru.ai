@@ -35,6 +35,7 @@ function money(b) {
 // Label + colour staff see. Airtable uses the same words where its choices match.
 function statusInfo(b, m = money(b)) {
   const settled = m.total > 0 && m.balance === 0;
+  if (b.params?.internal && ["confirmed", "completed"].includes(b.status)) return { label: "Yaru (internal)", color: "#6b4fbb" };
   switch (b.status) {
     case "pending": return { label: "Holding · paying", color: "#9a6b00" };
     case "paid": return { label: settled ? "Paid in full" : "Deposit paid", color: "#1f7a3a" };

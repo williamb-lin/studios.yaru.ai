@@ -15,6 +15,7 @@ const API = process.env.GOOGLE_CALENDAR_API || "https://www.googleapis.com/calen
 function look(b, m) {
   const s = statusInfo(b, m).label;
   if (b.status === "blocked") return { tag: "BLOCKED", color: "8" };
+  if (b.params?.internal && ["confirmed", "completed"].includes(b.status)) return { tag: "YARU", color: "5" };
   if (b.status === "no_show") return { tag: "NO-SHOW", color: "8" };
   if (b.status === "conflict") return { tag: "PAYMENT CONFLICT", color: "11" };
   if (b.status === "completed") return { tag: m.balance ? "CHECKED IN · BALANCE DUE" : "CHECKED IN · PAID", color: "2" };
@@ -24,7 +25,7 @@ function look(b, m) {
   return null;
 }
 // On the calendar: real bookings, blocks and no-shows (kept for the record). Cancelled/expired are removed.
-const shown = (b) => ["paid", "confirmed", "completed", "conflict", "blocked", "no_show"].includes(b.status);
+const shown = (b) => ["paid", "confirmed", "completed", "conflict", "blocked", "no_show"].includes(b.status) && !b.params?.nocal;
 
 function createCalendar({ STUDIOS, CFG, siteUrl }) {
   let key = null;

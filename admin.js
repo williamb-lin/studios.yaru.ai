@@ -44,7 +44,7 @@ module.exports = function mountAdmin(app, x) {
   });
 
   // ---------------------------------------------------------------- layout
-  const NAV = [["/admin", "Today"], ["/admin/schedule", "Schedule"], ["/admin/bookings", "Bookings"], ["/admin/balances", "Balances"]];
+  const NAV = [["/admin", "Today"], ["/admin/schedule", "Schedule"], ["/admin/bulk", "Admin booking"], ["/admin/bookings", "Bookings"], ["/admin/balances", "Balances"]];
   const page = (req, title, active, body, flash = "") => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(title)} · Yaru Studio staff</title><style>
@@ -179,7 +179,7 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
         <input type="date" name="date" value="${esc(date)}" onchange="this.form.submit()"><a class="btn" href="?date=${addDays(date, 1)}">→</a>
         <a href="?date=${todayBkk()}">Today</a></form>
       <div class="wrap"><table class="grid"><tr><th></th>${ROOMS.map((r) => `<th>${esc(roomName(r.id))}</th>`).join("")}</tr>${rows.join("")}</table></div>
-      <h2>Block hours</h2><p class="sub">For maintenance, internal shoots or anything that isn't a client booking. Blocked hours can't be booked online. To book a client, use <a href="/admin/new?date=${esc(date)}">New booking</a>.</p>
+      <h2>Block hours</h2><p class="sub">For maintenance, internal shoots or anything that isn't a client booking. Blocked hours can't be booked online. To close or book many days at once, use <a href="/admin/bulk">Admin booking</a>. To book a client, use <a href="/admin/new?date=${esc(date)}">New booking</a>.</p>
       <form class="row box" method="post" action="/admin/block">
         <label>Room<select name="studio">${roomOpts()}</select></label><label>Date<input type="date" name="date" value="${esc(date)}" required></label>
         <label>Start<select name="start">${hourOpts(CFG.openHour)}</select></label><label>Length<select name="hours">${lenOpts(1)}</select></label>
@@ -624,6 +624,8 @@ button.red{background:var(--red)}button.ghost{background:#fff;color:var(--ink);b
     all.forEach((b) => sync(b));
     res.redirect(303, `/admin?ok=${encodeURIComponent(`Sending ${all.length} bookings to Airtable in the background.`)}`);
   });
+
+  require("./bulk")(app, { ...x, page, flashFrom, staff, roomName, fmtDate });
 
   return { addonName };
 };
